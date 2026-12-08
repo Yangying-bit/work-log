@@ -1,0 +1,4826 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工作周志 · 周一至周五滚动记录</title>
+  <style>
+:root {
+  --font-apple: "PingFang SC", "PingFang TC", -apple-system, BlinkMacSystemFont,
+    "SF Pro Text", "SF Pro Display", "Hiragino Sans GB", "Microsoft YaHei",
+    sans-serif;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --bg-canvas: #f5f5f7;
+  --bg-surface: #ffffff;
+  --bg-surface-muted: #fbfbfd;
+  --bg-subtle: rgba(118, 118, 128, 0.08);
+  --bg-subtle-hover: rgba(118, 118, 128, 0.13);
+  --bg-toolbar: rgba(245, 245, 247, 0.78);
+
+  --text-primary: #1d1d1f;
+  --text-secondary: #6e6e73;
+  --text-tertiary: #8e8e93;
+  --text-placeholder: #aeaeb2;
+
+  --border-hairline: rgba(60, 60, 67, 0.09);
+  --ring-card: 0 0 0 1px rgba(0, 0, 0, 0.05);
+  --ring-control: 0 0 0 1px rgba(0, 0, 0, 0.06);
+
+  --accent-blue: #007aff;
+  --accent-blue-soft: rgba(0, 122, 255, 0.1);
+  --accent-green: #34c759;
+  --accent-green-soft: rgba(52, 199, 89, 0.12);
+  --accent-amber: #c96d00;
+  --accent-amber-soft: rgba(255, 149, 0, 0.11);
+  --accent-red: #ff3b30;
+
+  --shadow-card: var(--ring-card), 0 1px 2px rgba(0, 0, 0, 0.03),
+    0 12px 32px rgba(0, 0, 0, 0.035);
+  --shadow-popover: 0 0 0 1px rgba(0, 0, 0, 0.06),
+    0 14px 40px rgba(0, 0, 0, 0.12), 0 2px 6px rgba(0, 0, 0, 0.04);
+
+  --radius-card: 16px;
+  --radius-item: 10px;
+  --radius-pill: 999px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--font-apple);
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.48;
+  letter-spacing: 0;
+  overflow-x: hidden;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+  color: inherit;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Top Toolbar (Translucent Material) ---------- */
+.toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 24px;
+  background: var(--bg-toolbar);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    0 1px 0 rgba(0, 0, 0, 0.06);
+}
+
+.toolbar-left,
+.toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.brand-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-blue);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    0 1px 3px rgba(0, 122, 255, 0.25);
+}
+
+.brand-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.week-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+  padding: 3px 6px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--ring-control);
+  border-radius: var(--radius-pill);
+}
+
+.week-range {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-primary);
+  padding: 0 6px;
+  white-space: nowrap;
+}
+
+/* Interactive Buttons: instant pointer-down feedback */
+.icon-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 50%;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 130ms var(--ease-out), background-color 140ms ease,
+    color 140ms ease;
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+.icon-btn.small {
+  width: 22px;
+  height: 22px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.pill-btn {
+  border: none;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform 130ms var(--ease-out), opacity 140ms ease;
+}
+
+.pill-btn:active {
+  transform: scale(0.96);
+}
+
+/* Segmented Control with GPU Sliding Thumb (4 tabs) */
+.segmented-control {
+  --seg-index: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(80px, 1fr));
+  align-items: center;
+  padding: 3px;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 10px;
+}
+
+.seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 4);
+  border-radius: 7.5px;
+  background: var(--bg-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 0.5px rgba(0, 0, 0, 0.04);
+  transform: translateX(calc(var(--seg-index) * 100%));
+  transition: transform 220ms var(--ease-out);
+  pointer-events: none;
+}
+
+.seg-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: 7.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: color 150ms ease, transform 120ms var(--ease-out);
+}
+
+.seg-btn:active {
+  transform: scale(0.97);
+}
+
+.seg-btn.active {
+  color: var(--text-primary);
+}
+
+.ready-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-green);
+}
+
+/* Right Status & Controls */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--ring-control);
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+.status-pill.settled .status-dot {
+  background: var(--accent-green);
+}
+
+.status-pill.settled {
+  color: #1c7434;
+  background: rgba(52, 199, 89, 0.12);
+  box-shadow: 0 0 0 1px rgba(52, 199, 89, 0.22);
+}
+
+.subtle-btn {
+  border: none;
+  box-shadow: var(--ring-control);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5.5px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 130ms var(--ease-out), background-color 140ms ease,
+    color 140ms ease;
+}
+
+.subtle-btn:active {
+  transform: scale(0.97);
+}
+
+.subtle-btn.active-sim {
+  background: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.text-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent-blue);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: 6px;
+  transition: transform 130ms var(--ease-out), background-color 140ms ease;
+}
+
+.text-btn:active {
+  transform: scale(0.97);
+}
+
+.danger-text {
+  color: var(--accent-red) !important;
+}
+
+/* Origin-Aware Popover (starts from scale(0.95) + opacity: 0, anchored top-right) */
+.sim-wrapper,
+.more-wrapper {
+  position: relative;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 292px;
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-radius: 14px;
+  box-shadow: var(--shadow-popover);
+  padding: 14px;
+  z-index: 60;
+  transform-origin: top right;
+  opacity: 0;
+  transform: scale(0.95) translateY(-4px);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 120ms ease-out, opacity 120ms ease-out,
+    visibility 0ms linear 120ms;
+}
+
+.popover[data-open="true"] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 180ms var(--ease-out), opacity 150ms var(--ease-out),
+    visibility 0ms linear 0ms;
+}
+
+.menu-popover {
+  width: 204px;
+  padding: 6px;
+}
+
+.popover-header {
+  margin-bottom: 10px;
+}
+
+.popover-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.popover-subtitle {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sim-day-btn {
+  border: none;
+  box-shadow: var(--ring-control);
+  background: var(--bg-surface-muted);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 8px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: transform 130ms var(--ease-out), background-color 140ms ease,
+    color 140ms ease;
+}
+
+.sim-day-btn:active {
+  transform: scale(0.97);
+}
+
+.sim-day-btn.accent {
+  grid-column: 1 / -1;
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+  box-shadow: 0 0 0 1px rgba(0, 122, 255, 0.22);
+}
+
+.sim-day-btn.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.popover-footer {
+  margin-top: 10px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.menu-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: block;
+  transition: background-color 130ms ease, transform 120ms var(--ease-out);
+}
+
+.menu-item:active {
+  transform: scale(0.98);
+}
+
+.menu-divider {
+  height: 1px;
+  background: var(--border-hairline);
+  margin: 4px 6px;
+}
+
+/* ---------- Banners & Guide ---------- */
+.sim-banner {
+  background: rgba(0, 122, 255, 0.08);
+  box-shadow: inset 0 -1px 0 rgba(0, 122, 255, 0.14);
+  padding: 8px 24px;
+}
+
+.sim-banner-content {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+  color: #0051a8;
+}
+
+.banner-action-btn {
+  border: none;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: transform 130ms var(--ease-out), opacity 140ms ease;
+}
+
+.banner-action-btn:active {
+  transform: scale(0.96);
+}
+
+.guide-strip {
+  max-width: 1440px;
+  width: calc(100% - 48px);
+  margin: 14px auto 0;
+  padding: 9px 14px;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: var(--ring-card);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.guide-steps {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.guide-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.guide-chip b {
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.guide-arrow {
+  color: var(--text-placeholder);
+}
+
+.guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* ---------- Main Content ---------- */
+.main-content {
+  flex: 1;
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 24px 40px;
+}
+
+.view-section {
+  display: none;
+}
+
+.view-section.active {
+  display: block;
+}
+
+/* ---------- View 1: 5-Column Worklog Table ---------- */
+.week-table {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(220px, 1fr));
+  background: var(--bg-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+  min-height: calc(100vh - 184px);
+}
+
+.day-col {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border-hairline);
+  background: var(--bg-surface);
+  min-width: 0;
+}
+
+.day-col:last-child {
+  border-right: none;
+}
+
+.day-col.is-today {
+  background: #fcfdff;
+}
+
+.day-col.is-past {
+  background: #fdfdfe;
+}
+
+.day-header {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.day-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.day-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.day-name {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+
+.day-date {
+  font-size: 12.5px;
+  color: var(--text-tertiary);
+}
+
+.today-badge {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--accent-blue);
+  background: var(--accent-blue-soft);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.day-count {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-tertiary);
+}
+
+.day-progress-track {
+  margin-top: 10px;
+  height: 3px;
+  background: var(--bg-subtle);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.day-progress-fill {
+  height: 100%;
+  width: 100%;
+  background: var(--accent-blue);
+  border-radius: 2px;
+  transform-origin: left center;
+  transition: transform 240ms var(--ease-out), background-color 200ms ease;
+}
+
+.day-progress-fill.all-done {
+  background: var(--accent-green);
+}
+
+/* Inline Add Box (keyboard input: zero distracting animation) */
+.day-add-box {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.add-input {
+  width: 100%;
+  border: none;
+  box-shadow: inset 0 0 0 1px transparent;
+  background: var(--bg-subtle);
+  border-radius: 9px;
+  padding: 8px 11px;
+  font-size: 13.5px;
+  outline: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.add-input::placeholder {
+  color: var(--text-placeholder);
+}
+
+.add-input:focus {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.5),
+    0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+/* Task List inside Day Column */
+.day-tasks {
+  flex: 1;
+  padding: 10px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.day-empty {
+  padding: 28px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--text-placeholder);
+}
+
+.task-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 10px;
+  border-radius: var(--radius-item);
+  transition: background-color 140ms ease, opacity 140ms ease;
+}
+
+.task-row.is-rolled-out {
+  opacity: 0.56;
+  background: transparent;
+}
+
+/* Apple circular checkbox */
+.task-check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.6px solid #c7c7cc;
+  background: #ffffff;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out), background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.task-check:active {
+  transform: scale(0.9);
+}
+
+.task-check:checked {
+  background: var(--accent-blue);
+  border-color: var(--accent-blue);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10' width='10' height='8'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M1.5 5.2L4.5 8.2L10.5 1.8'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+.rolled-indicator {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  border-radius: 50%;
+  border: 1.5px dashed #c7c7cc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--text-tertiary);
+}
+
+.task-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-title {
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: var(--text-primary);
+  word-break: break-word;
+  cursor: text;
+}
+
+.task-row.is-completed .task-title {
+  color: var(--text-tertiary);
+  text-decoration: line-through;
+  text-decoration-color: rgba(142, 142, 147, 0.55);
+}
+
+.task-edit-input {
+  width: 100%;
+  border: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.5);
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 13.5px;
+  outline: none;
+  background: #ffffff;
+}
+
+.task-note {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.task-result {
+  margin-top: 4px;
+  padding: 4px 8px;
+  border-radius: 7px;
+  background: rgba(52, 199, 89, 0.08);
+  color: #1c6b31;
+  font-size: 12px;
+  line-height: 1.42;
+  word-break: break-word;
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.task-meta {
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  padding: 1.5px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.meta-pill.carried {
+  background: var(--accent-amber-soft);
+  color: var(--accent-amber);
+}
+
+.meta-pill.rolled-out {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+}
+
+.meta-pill.done-tag {
+  background: var(--accent-green-soft);
+  color: #1c7434;
+}
+
+.task-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity 130ms ease;
+}
+
+.task-row:focus-within .task-actions {
+  opacity: 1;
+}
+
+.task-action-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-tertiary);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 120ms var(--ease-out), background-color 130ms ease,
+    color 130ms ease;
+}
+
+.task-action-btn:active {
+  transform: scale(0.92);
+}
+
+.rolled-section-label {
+  margin-top: 10px;
+  padding: 8px 10px 2px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text-tertiary);
+  border-top: 1px dashed var(--border-hairline);
+}
+
+/* ---------- View 2: Today Focus ---------- */
+.today-panel {
+  max-width: 680px;
+  margin: 8px auto 0;
+  background: var(--bg-surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 26px 28px;
+}
+
+.today-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+
+.today-title {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.18;
+}
+
+.today-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.today-add-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.today-add-row .add-input {
+  padding: 11px 14px;
+  font-size: 14.5px;
+}
+
+.primary-btn {
+  border: none;
+  background: var(--accent-blue);
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 500;
+  padding: 0 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 140ms var(--ease-out), opacity 140ms ease;
+}
+
+.primary-btn:active {
+  transform: scale(0.97);
+}
+
+.focus-group-title {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  color: var(--text-tertiary);
+  margin: 16px 0 8px;
+  padding-left: 4px;
+}
+
+/* ---------- View 3: Weekly Summary ---------- */
+.summary-panel {
+  max-width: 1060px;
+  margin: 4px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.summary-hero {
+  background: var(--bg-surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 22px 26px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.summary-hero-title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+.summary-hero-sub {
+  margin-top: 5px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.summary-hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.summary-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.metric-card {
+  background: var(--bg-surface);
+  border-radius: 15px;
+  box-shadow: var(--shadow-card);
+  padding: 18px 20px;
+}
+
+.metric-label {
+  font-size: 12.5px;
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+}
+
+.metric-value {
+  margin-top: 6px;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.024em;
+  line-height: 1.1;
+}
+
+.metric-value.green {
+  color: #1f9d47;
+}
+
+.metric-value.blue {
+  color: var(--accent-blue);
+}
+
+.metric-value.amber {
+  color: var(--accent-amber);
+}
+
+.metric-sub {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 16px;
+}
+
+.summary-card {
+  background: var(--bg-surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 20px 22px;
+}
+
+.summary-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.summary-card-title {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.summary-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
+}
+
+.summary-item-left {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.summary-item-tag {
+  font-size: 11.5px;
+  letter-spacing: 0.01em;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.daily-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.daily-mini-table th,
+.daily-mini-table td {
+  padding: 9px 6px;
+  text-align: center;
+  border-bottom: 1px solid var(--border-hairline);
+}
+
+.daily-mini-table th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.daily-mini-table th:first-child,
+.daily-mini-table td:first-child {
+  text-align: left;
+}
+
+.daily-mini-table tr:last-child td {
+  border-bottom: none;
+}
+
+/* Normal readable plain-text report (no monospace/Markdown) */
+.report-preview {
+  margin-top: 12px;
+  background: var(--bg-surface-muted);
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
+  border-radius: 12px;
+  padding: 16px 18px;
+  font-family: var(--font-apple);
+  font-size: 13.5px;
+  line-height: 1.72;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  max-height: 440px;
+  overflow-y: auto;
+}
+
+/* ---------- View 4: My Sites & Docs ---------- */
+.sites-panel {
+  max-width: 1120px;
+  margin: 4px auto 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sites-header {
+  background: var(--bg-surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.sites-title {
+  font-size: 21px;
+  font-weight: 700;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+.sites-subtitle {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sites-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.sites-search {
+  width: 220px;
+  border: none;
+  background: var(--bg-subtle);
+  border-radius: var(--radius-pill);
+  padding: 7.5px 14px;
+  font-size: 13px;
+  outline: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.sites-search::placeholder {
+  color: var(--text-placeholder);
+}
+
+.sites-search:focus {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.5),
+    0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+.sites-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 0 2px;
+}
+
+.category-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cat-pill {
+  border: none;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: var(--ring-control);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  transition: transform 130ms var(--ease-out), background-color 140ms ease,
+    color 140ms ease;
+}
+
+.cat-pill:active {
+  transform: scale(0.96);
+}
+
+.cat-pill.active {
+  background: var(--accent-blue);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px var(--accent-blue);
+}
+
+.sites-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+  gap: 12px;
+}
+
+.site-card {
+  position: relative;
+  background: var(--bg-surface);
+  border-radius: 15px;
+  box-shadow: var(--shadow-card);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 118px;
+  transition: transform 160ms var(--ease-out), box-shadow 160ms ease;
+}
+
+.site-card:active {
+  transform: scale(0.985);
+}
+
+.site-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.site-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.site-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.site-icon.kind-url {
+  background: var(--accent-blue-soft);
+  color: var(--accent-blue);
+}
+
+.site-icon.kind-doc {
+  background: rgba(52, 199, 89, 0.12);
+  color: #1c7434;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.site-title-block {
+  min-width: 0;
+  flex: 1;
+}
+
+.site-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.site-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity 130ms ease;
+}
+
+.site-note {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.site-card-footer {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.site-cat-tag {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  color: var(--text-secondary);
+  background: var(--bg-subtle);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+}
+
+.site-open-hint {
+  font-size: 11.5px;
+  color: var(--accent-blue);
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+.sites-empty {
+  background: var(--bg-surface);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 48px 24px;
+  text-align: center;
+}
+
+.sites-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.sites-empty-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.sites-empty-actions {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+/* ---------- Centered Apple Modal Sheets ---------- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 75;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 160ms ease-out, visibility 0ms linear 160ms;
+}
+
+.modal-backdrop[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 200ms var(--ease-out), visibility 0ms linear 0ms;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--bg-surface);
+  border-radius: 18px;
+  box-shadow: var(--shadow-popover);
+  padding: 22px 24px 20px;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.95) translateY(6px);
+  transition: transform 150ms ease-out, opacity 140ms ease-out;
+}
+
+.modal-backdrop[data-open="true"] .modal-card {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+
+.site-modal-card {
+  max-width: 480px;
+}
+
+.modal-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.modal-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.modal-badge-check {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent-green-soft);
+  color: #1c7434;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.modal-title {
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.modal-subtitle {
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.modal-seg {
+  --modal-seg-index: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 3px;
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.modal-seg-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / 2);
+  background: var(--bg-surface);
+  border-radius: 7.5px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  transform: translateX(calc(var(--modal-seg-index) * 100%));
+  transition: transform 200ms var(--ease-out);
+  pointer-events: none;
+}
+
+.modal-seg-btn {
+  position: relative;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 6px 10px;
+  border-radius: 7.5px;
+  cursor: pointer;
+  transition: color 140ms ease;
+}
+
+.modal-seg-btn.active {
+  color: var(--text-primary);
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-textarea,
+.modal-input {
+  width: 100%;
+  border: none;
+  box-shadow: inset 0 0 0 1px var(--border-hairline);
+  background: var(--bg-surface-muted);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  outline: none;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+
+.modal-textarea {
+  resize: vertical;
+  min-height: 84px;
+}
+
+.modal-textarea:focus,
+.modal-input:focus {
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.55),
+    0 0 0 3px rgba(0, 122, 255, 0.1);
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field-label > span {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.doc-dropzone {
+  border: 1.5px dashed rgba(0, 122, 255, 0.35);
+  background: rgba(0, 122, 255, 0.03);
+  border-radius: 12px;
+  padding: 20px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease,
+    transform 130ms var(--ease-out);
+}
+
+.doc-dropzone:active {
+  transform: scale(0.99);
+}
+
+.doc-dropzone.drag-over {
+  background: rgba(0, 122, 255, 0.09);
+  border-color: var(--accent-blue);
+}
+
+.doc-drop-icon {
+  color: var(--accent-blue);
+  margin-bottom: 6px;
+}
+
+.doc-drop-title {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.doc-drop-hint {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+.modal-footer {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.modal-primary {
+  padding: 7px 18px;
+  border-radius: 9px;
+}
+
+/* ---------- Toast (Interruptible CSS Transition) ---------- */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  background: rgba(29, 29, 31, 0.92);
+  color: #ffffff;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  z-index: 80;
+  opacity: 0;
+  transform: translate(-50%, 14px) scale(0.96);
+  visibility: hidden;
+  pointer-events: none;
+  transition: transform 180ms ease-out, opacity 160ms ease-out,
+    visibility 0ms linear 180ms;
+}
+
+.toast[data-open="true"] {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+  visibility: visible;
+  pointer-events: auto;
+  transition: transform 240ms var(--ease-out), opacity 180ms var(--ease-out),
+    visibility 0ms linear 0ms;
+}
+
+.toast-action {
+  border: none;
+  background: transparent;
+  color: #64b5ff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out), opacity 130ms ease;
+}
+
+.toast-action:active {
+  transform: scale(0.95);
+}
+
+/* ---------- Hover Gating (Fine Pointer Only) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .icon-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .pill-btn:hover,
+  .primary-btn:hover,
+  .banner-action-btn:hover {
+    opacity: 0.9;
+  }
+  .seg-btn:hover {
+    color: var(--text-primary);
+  }
+  .subtle-btn:hover {
+    background: #ffffff;
+  }
+  .subtle-btn.active-sim:hover {
+    background: #0071eb;
+  }
+  .text-btn:hover {
+    background: var(--accent-blue-soft);
+  }
+  .sim-day-btn:hover {
+    background: var(--bg-subtle);
+  }
+  .sim-day-btn.active:hover {
+    background: #0071eb;
+  }
+  .menu-item:hover {
+    background: var(--bg-subtle);
+  }
+  .task-row:hover {
+    background: rgba(118, 118, 128, 0.055);
+  }
+  .task-row.is-rolled-out:hover {
+    opacity: 0.78;
+  }
+  .task-check:hover {
+    border-color: var(--accent-blue);
+  }
+  .task-actions {
+    opacity: 0;
+  }
+  .task-row:hover .task-actions,
+  .task-row:focus-within .task-actions {
+    opacity: 1;
+  }
+  .task-action-btn:hover {
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+  }
+  .task-action-btn.delete:hover {
+    color: var(--accent-red);
+    background: rgba(255, 59, 48, 0.09);
+  }
+  .task-result:hover {
+    background: rgba(52, 199, 89, 0.14);
+  }
+  .site-card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--ring-card), 0 4px 12px rgba(0, 0, 0, 0.05),
+      0 16px 36px rgba(0, 0, 0, 0.05);
+  }
+  .site-card-actions {
+    opacity: 0;
+  }
+  .site-card:hover .site-card-actions,
+  .site-card:focus-within .site-card-actions {
+    opacity: 1;
+  }
+  .site-card:hover .site-open-hint {
+    opacity: 1;
+  }
+  .cat-pill:hover {
+    background: #ffffff;
+    color: var(--text-primary);
+  }
+  .cat-pill.active:hover {
+    background: #0071eb;
+    color: #ffffff;
+  }
+  .doc-dropzone:hover {
+    background: rgba(0, 122, 255, 0.06);
+    border-color: rgba(0, 122, 255, 0.6);
+  }
+}
+
+/* ---------- Accessibility Preferences ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .seg-thumb,
+  .modal-seg-thumb,
+  .popover,
+  .toast,
+  .modal-backdrop,
+  .modal-card,
+  .day-progress-fill,
+  .icon-btn,
+  .pill-btn,
+  .seg-btn,
+  .subtle-btn,
+  .text-btn,
+  .sim-day-btn,
+  .menu-item,
+  .banner-action-btn,
+  .task-check,
+  .task-action-btn,
+  .primary-btn,
+  .site-card,
+  .cat-pill {
+    transition-duration: 1ms !important;
+    transform: none !important;
+  }
+  .toast {
+    transform: translate(-50%, 0) !important;
+    transition: opacity 150ms ease !important;
+  }
+  .toast[data-open="true"] {
+    transform: translate(-50%, 0) !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .toolbar,
+  .popover,
+  .toast,
+  .modal-backdrop {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .toolbar {
+    background: #f5f5f7;
+  }
+  .popover {
+    background: #ffffff;
+  }
+  .toast {
+    background: #1d1d1f;
+  }
+  .modal-backdrop {
+    background: rgba(0, 0, 0, 0.4);
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --border-hairline: rgba(60, 60, 67, 0.22);
+    --ring-card: 0 0 0 1px rgba(0, 0, 0, 0.16);
+    --ring-control: 0 0 0 1px rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .week-table {
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .toolbar {
+    flex-wrap: wrap;
+    padding: 12px 16px;
+  }
+  .summary-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+  .guide-strip {
+    width: calc(100% - 32px);
+  }
+  .main-content {
+    padding: 14px 16px 32px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Apple-style Frosted Toolbar -->
+    <header class="toolbar">
+      <div class="toolbar-left">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+              <rect x="2.25" y="2.25" width="13.5" height="13.5" rx="3.5" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M5.75 9.25L8 11.5L12.5 6.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <span class="brand-title">工作周志</span>
+        </div>
+
+        <div class="week-nav">
+          <button id="prevWeekBtn" class="icon-btn" title="上一周" aria-label="上一周">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M10 3.5L5.5 8L10 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <span id="weekRangeLabel" class="week-range">2026年第50周</span>
+          <button id="nextWeekBtn" class="icon-btn" title="下一周" aria-label="下一周">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+          <button id="goCurrentWeekBtn" class="pill-btn hidden">回到本周</button>
+        </div>
+      </div>
+
+      <nav class="segmented-control" aria-label="视图切换">
+        <span id="segThumb" class="seg-thumb" aria-hidden="true"></span>
+        <button class="seg-btn active" data-view="today" data-index="0">今日专注</button>
+        <button class="seg-btn" data-view="table" data-index="1">周记录表</button>
+        <button class="seg-btn" data-view="summary" data-index="2">
+          本周总结
+          <span id="summaryReadyDot" class="ready-dot hidden" title="本周总结已生成"></span>
+        </button>
+        <button class="seg-btn" data-view="sites" data-index="3">我的网站</button>
+      </nav>
+
+      <div class="toolbar-right">
+        <div id="statusPill" class="status-pill" title="周五 17:30 自动结算状态">
+          <span class="status-dot"></span>
+          <span id="statusPillText">加载中...</span>
+        </div>
+
+        <div class="sim-wrapper">
+          <button id="simToggleBtn" class="subtle-btn" aria-expanded="false">时间模拟</button>
+          <div id="simPopover" class="popover" data-open="false" aria-hidden="true" role="dialog" aria-label="时间模拟面板">
+            <div class="popover-header">
+              <div class="popover-title">时间模拟体验</div>
+              <div class="popover-subtitle">在预览副本中体验跨天顺延与周五 17:30 自动总结，不改动你的真实记录。</div>
+            </div>
+            <div class="sim-grid">
+              <button class="sim-day-btn" data-sim-day="0" data-sim-hour="9" data-sim-min="30">周一 09:30</button>
+              <button class="sim-day-btn" data-sim-day="1" data-sim-hour="9" data-sim-min="30">周二 09:30</button>
+              <button class="sim-day-btn" data-sim-day="2" data-sim-hour="9" data-sim-min="30">周三 09:30</button>
+              <button class="sim-day-btn" data-sim-day="3" data-sim-hour="9" data-sim-min="30">周四 09:30</button>
+              <button class="sim-day-btn accent" data-sim-day="4" data-sim-hour="17" data-sim-min="30">周五 17:30（触发总结）</button>
+            </div>
+            <div class="popover-footer">
+              <button id="simResetBtn" class="text-btn danger-text hidden">退出模拟，恢复真实时间</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="more-wrapper">
+          <button id="moreMenuBtn" class="icon-btn" title="更多操作" aria-label="更多操作" aria-expanded="false">
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+              <circle cx="3.5" cy="8" r="1.2" fill="currentColor"/>
+              <circle cx="8" cy="8" r="1.2" fill="currentColor"/>
+              <circle cx="12.5" cy="8" r="1.2" fill="currentColor"/>
+            </svg>
+          </button>
+          <div id="moreMenu" class="popover menu-popover" data-open="false" aria-hidden="true">
+            <button id="loadDemoBtn" class="menu-item">填充本周示例数据</button>
+            <button id="exportJsonBtn" class="menu-item">导出全部备份 (JSON)</button>
+            <label class="menu-item file-menu-item">
+              导入备份 (JSON)
+              <input id="importJsonInput" type="file" accept=".json,application/json" hidden />
+            </label>
+            <div class="menu-divider"></div>
+            <button id="clearWeekBtn" class="menu-item danger-text">清空当前周记录</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Simulation Banner (only shown when simulating) -->
+    <div id="simBanner" class="sim-banner hidden">
+      <div class="sim-banner-content">
+        <span id="simBannerText">正在模拟时间预览（此模式下操作不会覆盖你的真实数据）</span>
+        <button id="simBannerExitBtn" class="banner-action-btn">返回真实时间</button>
+      </div>
+    </div>
+
+    <!-- Subtle Workflow Guide Strip -->
+    <div id="guideStrip" class="guide-strip">
+      <div class="guide-steps">
+        <span class="guide-chip"><b>1</b> 当日写下待办</span>
+        <span class="guide-arrow">→</span>
+        <span class="guide-chip"><b>2</b> 完成打勾标记</span>
+        <span class="guide-arrow">→</span>
+        <span class="guide-chip"><b>3</b> 未完成项次日自动顺延</span>
+        <span class="guide-arrow">→</span>
+        <span class="guide-chip"><b>4</b> 周五 17:30 自动输出本周总结</span>
+      </div>
+      <div class="guide-actions">
+        <button id="quickDemoBtn" class="text-btn">填充示例体验</button>
+        <button id="dismissGuideBtn" class="icon-btn small" title="收起提示" aria-label="收起提示">×</button>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- View 1: Today Focus -->
+      <section id="todayView" class="view-section active">
+        <div id="todayPanel" class="today-panel">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- View 2: Mon-Fri Rolling Worklog Table -->
+      <section id="tableView" class="view-section">
+        <div id="weekTable" class="week-table" role="region" aria-label="周一至周五工作记录表格">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- View 3: Weekly Summary -->
+      <section id="summaryView" class="view-section">
+        <div id="summaryPanel" class="summary-panel">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+
+      <!-- View 4: My Sites & Docs -->
+      <section id="sitesView" class="view-section">
+        <div id="sitesPanel" class="sites-panel">
+          <!-- Rendered by app.js -->
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Completion Result Modal -->
+  <div id="completionModal" class="modal-backdrop" data-open="false" aria-hidden="true">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="completionModalTitle">
+      <div class="modal-header">
+        <div class="modal-badge-check" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3.5 8.2L6.6 11.3L12.6 4.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <h3 id="completionModalTitle" class="modal-title">记录完成情况</h3>
+          <p id="completionTaskLabel" class="modal-subtitle"></p>
+        </div>
+      </div>
+      <div class="modal-body">
+        <textarea
+          id="completionResultInput"
+          class="modal-textarea"
+          rows="3"
+          placeholder="填写这件事完成的如何、关键产出或结果（选填，不想写可直接跳过）..."
+        ></textarea>
+      </div>
+      <div class="modal-footer">
+        <button id="completionSkipBtn" class="subtle-btn">跳过</button>
+        <button id="completionSaveBtn" class="primary-btn modal-primary">保存结果</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Website / Upload Document Modal -->
+  <div id="siteModal" class="modal-backdrop" data-open="false" aria-hidden="true">
+    <div class="modal-card site-modal-card" role="dialog" aria-modal="true" aria-labelledby="siteModalTitle">
+      <div class="modal-header-row">
+        <h3 id="siteModalTitle" class="modal-title">添加到我的网站</h3>
+        <button id="siteModalCloseBtn" class="icon-btn" aria-label="关闭弹窗">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="siteTypeSwitch" class="modal-seg" role="tablist" aria-label="类型选择">
+        <span class="modal-seg-thumb" aria-hidden="true"></span>
+        <button type="button" class="modal-seg-btn active" data-site-kind="url">网站链接</button>
+        <button type="button" class="modal-seg-btn" data-site-kind="doc">上传文档</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- URL Fields -->
+        <div id="siteUrlFields" class="site-field-group">
+          <label class="field-label">
+            <span>网站地址</span>
+            <input id="siteUrlInput" type="text" class="modal-input" placeholder="https://example.com" />
+          </label>
+        </div>
+
+        <!-- Document Upload Dropzone -->
+        <div id="siteDocFields" class="site-field-group hidden">
+          <div id="docDropzone" class="doc-dropzone" tabindex="0" role="button" aria-label="选择或拖拽文档上传">
+            <input id="docFileInput" type="file" hidden />
+            <div class="doc-drop-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                <path d="M12 15V4m0 0l-4 4m4-4l4 4M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <div id="docDropTitle" class="doc-drop-title">点击选择本地文档，或直接拖拽到此处</div>
+            <div id="docDropHint" class="doc-drop-hint">支持 PDF、Word、Excel、Markdown、图片等常用格式</div>
+          </div>
+        </div>
+
+        <label class="field-label">
+          <span>显示名称</span>
+          <input id="siteTitleInput" type="text" class="modal-input" placeholder="例如：产品需求文档、Figma 设计规范" />
+        </label>
+
+        <div class="field-label">
+          <span>所属分类</span>
+          <div id="siteCategoryGroup" class="category-pills">
+            <button type="button" class="cat-pill active" data-cat="常用工具">常用工具</button>
+            <button type="button" class="cat-pill" data-cat="工作文档">工作文档</button>
+            <button type="button" class="cat-pill" data-cat="设计参考">设计参考</button>
+            <button type="button" class="cat-pill" data-cat="其他">其他</button>
+          </div>
+        </div>
+
+        <label class="field-label">
+          <span>简短备注（选填）</span>
+          <input id="siteNoteInput" type="text" class="modal-input" placeholder="补充用途说明，保持卡片清晰好找..." />
+        </label>
+      </div>
+
+      <div class="modal-footer">
+        <button id="siteCancelBtn" class="subtle-btn">取消</button>
+        <button id="siteSaveBtn" class="primary-btn modal-primary">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification / Undo -->
+  <div id="toast" class="toast" data-open="false" role="status" aria-live="polite" aria-hidden="true">
+    <span id="toastMessage"></span>
+    <button id="toastActionBtn" class="toast-action hidden"></button>
+  </div>
+
+  <script>
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory();
+  } else {
+    root.WorklogCore = factory();
+  }
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var DAY_LABELS = ["周一", "周二", "周三", "周四", "周五"];
+  var DAY_SHORT_LABELS = ["一", "二", "三", "四", "五"];
+  var SUMMARY_HOUR = 17;
+  var SUMMARY_MINUTE = 30;
+
+  function pad2(n) {
+    return n < 10 ? "0" + n : String(n);
+  }
+
+  function formatDateISO(date) {
+    return (
+      date.getFullYear() +
+      "-" +
+      pad2(date.getMonth() + 1) +
+      "-" +
+      pad2(date.getDate())
+    );
+  }
+
+  function parseDateISO(iso) {
+    var parts = String(iso).split("-").map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2], 0, 0, 0, 0);
+  }
+
+  function formatShortDate(date) {
+    return date.getMonth() + 1 + "/" + date.getDate();
+  }
+
+  function formatChineseDate(date) {
+    return date.getMonth() + 1 + "月" + date.getDate() + "日";
+  }
+
+  function getMondayOfWeek(date) {
+    var d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+    var day = d.getDay(); // 0 Sun .. 6 Sat
+    var diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    return d;
+  }
+
+  function getWeekKey(date) {
+    return formatDateISO(getMondayOfWeek(date));
+  }
+
+  function addDaysToISO(iso, days) {
+    var d = parseDateISO(iso);
+    d.setDate(d.getDate() + days);
+    return formatDateISO(d);
+  }
+
+  function getWeekDates(weekKey) {
+    var monday = parseDateISO(weekKey);
+    var result = [];
+    for (var i = 0; i < 5; i++) {
+      var d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+      result.push({
+        dayIndex: i,
+        label: DAY_LABELS[i],
+        shortLabel: DAY_SHORT_LABELS[i],
+        isoDate: formatDateISO(d),
+        shortDate: formatShortDate(d),
+        chineseDate: formatChineseDate(d)
+      });
+    }
+    return result;
+  }
+
+  function getISOWeekNumber(date) {
+    var d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    var dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    var yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil(((d - yearStart) / 86400000 + 1) / 7);
+  }
+
+  function getWeekRangeLabel(weekKey) {
+    var dates = getWeekDates(weekKey);
+    var monday = parseDateISO(weekKey);
+    var weekNum = getISOWeekNumber(monday);
+    return (
+      monday.getFullYear() +
+      "年第" +
+      weekNum +
+      "周 · " +
+      dates[0].chineseDate +
+      " – " +
+      dates[4].chineseDate
+    );
+  }
+
+  function getWorkdayContext(nowDate, weekKey) {
+    var nowWeekKey = getWeekKey(nowDate);
+    if (weekKey < nowWeekKey) {
+      return {
+        relation: "past",
+        effectiveDay: 4,
+        todayDayIndex: null,
+        isWeekend: false,
+        isFridaySettlementReached: true
+      };
+    }
+    if (weekKey > nowWeekKey) {
+      return {
+        relation: "future",
+        effectiveDay: -1,
+        todayDayIndex: null,
+        isWeekend: false,
+        isFridaySettlementReached: false
+      };
+    }
+
+    var jsDay = nowDate.getDay();
+    if (jsDay === 0 || jsDay === 6) {
+      return {
+        relation: "current",
+        effectiveDay: 4,
+        todayDayIndex: null,
+        isWeekend: true,
+        isFridaySettlementReached: true
+      };
+    }
+
+    var dayIndex = jsDay - 1; // 0..4
+    var mins = nowDate.getHours() * 60 + nowDate.getMinutes();
+    var targetMins = SUMMARY_HOUR * 60 + SUMMARY_MINUTE;
+    var reached = dayIndex === 4 && mins >= targetMins;
+
+    return {
+      relation: "current",
+      effectiveDay: dayIndex,
+      todayDayIndex: dayIndex,
+      isWeekend: false,
+      isFridaySettlementReached: reached
+    };
+  }
+
+  function getCountdownToFridaySummary(nowDate) {
+    var monday = getMondayOfWeek(nowDate);
+    var fridayTarget = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + 4,
+      SUMMARY_HOUR,
+      SUMMARY_MINUTE,
+      0,
+      0
+    );
+    var diffMs = fridayTarget.getTime() - nowDate.getTime();
+    if (diffMs <= 0) {
+      return { reached: true, text: "已到周五 17:30 自动结算时间" };
+    }
+    var totalMinutes = Math.floor(diffMs / 60000);
+    var days = Math.floor(totalMinutes / (60 * 24));
+    var hours = Math.floor((totalMinutes % (60 * 24)) / 60);
+    var minutes = totalMinutes % 60;
+    var parts = [];
+    if (days > 0) parts.push(days + "天");
+    if (hours > 0 || days > 0) parts.push(hours + "小时");
+    parts.push(minutes + "分");
+    return {
+      reached: false,
+      days: days,
+      hours: hours,
+      minutes: minutes,
+      text: "距周五 17:30 自动总结还有 " + parts.join(" ")
+    };
+  }
+
+  function createEmptyWeek(weekKey) {
+    return {
+      weekKey: weekKey,
+      tasks: [],
+      autoSettled: false,
+      summaryGeneratedAt: null,
+      summaryPromptDismissed: false
+    };
+  }
+
+  function generateTaskId() {
+    return (
+      "t_" +
+      Date.now().toString(36) +
+      "_" +
+      Math.random().toString(36).slice(2, 7)
+    );
+  }
+
+  function createTask(title, createdDay, options) {
+    var opts = options || {};
+    var safeDay = Math.max(0, Math.min(4, Number(createdDay) || 0));
+    var isDone = Boolean(opts.completed);
+    return {
+      id: opts.id || generateTaskId(),
+      title: String(title || "").trim(),
+      note: String(opts.note || "").trim(),
+      completionResult: String(opts.completionResult || "").trim(),
+      createdDay: safeDay,
+      visibleUntilDay: safeDay,
+      completedDay: isDone ? safeDay : null,
+      createdAt: opts.createdAt || new Date().toISOString(),
+      completedAt: isDone ? opts.completedAt || new Date().toISOString() : null,
+      carriedFromPrevWeek: Boolean(opts.carriedFromPrevWeek)
+    };
+  }
+
+  /**
+   * Automatically rolls over unfinished tasks from earlier days up to `effectiveDay` (0..4).
+   * Returns { changed: boolean, rolledCount: number }.
+   */
+  function applyRollover(weekData, effectiveDay) {
+    if (!weekData || !Array.isArray(weekData.tasks)) {
+      return { changed: false, rolledCount: 0 };
+    }
+    var targetDay = Math.min(4, Number(effectiveDay));
+    if (isNaN(targetDay) || targetDay < 0) {
+      return { changed: false, rolledCount: 0 };
+    }
+
+    var changed = false;
+    var rolledCount = 0;
+
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      var task = weekData.tasks[i];
+      if (typeof task.visibleUntilDay !== "number") {
+        task.visibleUntilDay = task.createdDay;
+      }
+
+      if (task.completedDay !== null && task.completedDay !== undefined) {
+        // Completed tasks stop rolling over beyond their completion day.
+        if (task.visibleUntilDay > task.completedDay) {
+          task.visibleUntilDay = task.completedDay;
+          changed = true;
+        }
+        continue;
+      }
+
+      if (task.createdDay <= targetDay && task.visibleUntilDay < targetDay) {
+        task.visibleUntilDay = targetDay;
+        changed = true;
+        rolledCount++;
+      }
+    }
+
+    return { changed: changed, rolledCount: rolledCount };
+  }
+
+  /**
+   * Returns the ordered list of task view-models to display in a given day column (0..4).
+   */
+  function getTasksForDay(weekData, dayIndex) {
+    if (!weekData || !Array.isArray(weekData.tasks)) return [];
+    var items = [];
+
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      var task = weekData.tasks[i];
+      var maxDay =
+        task.completedDay !== null && task.completedDay !== undefined
+          ? Math.max(task.visibleUntilDay, task.completedDay)
+          : task.visibleUntilDay;
+
+      if (dayIndex < task.createdDay || dayIndex > maxDay) {
+        continue;
+      }
+
+      var isCompletedHere =
+        task.completedDay !== null && task.completedDay === dayIndex;
+      var isCarriedIn = dayIndex > task.createdDay;
+      var isRolledOut =
+        dayIndex < maxDay &&
+        (task.completedDay === null || task.completedDay > dayIndex);
+
+      items.push({
+        task: task,
+        dayIndex: dayIndex,
+        isCompletedHere: isCompletedHere,
+        isCarriedIn: isCarriedIn,
+        isRolledOut: isRolledOut,
+        carriedDaysCount: isCarriedIn ? dayIndex - task.createdDay : 0,
+        originDayLabel: DAY_LABELS[task.createdDay],
+        rolledToLabel: isRolledOut ? DAY_LABELS[dayIndex + 1] : null
+      });
+    }
+
+    // Order: active items first (new today or carried in), then completed items, then rolled-out history items
+    items.sort(function (a, b) {
+      var rankA = a.isRolledOut ? 2 : a.isCompletedHere ? 1 : 0;
+      var rankB = b.isRolledOut ? 2 : b.isCompletedHere ? 1 : 0;
+      if (rankA !== rankB) return rankA - rankB;
+      // Within active, show carried-in items first so user sees unresolved tasks at top
+      if (rankA === 0 && a.isCarriedIn !== b.isCarriedIn) {
+        return a.isCarriedIn ? -1 : 1;
+      }
+      return (a.task.createdAt || "").localeCompare(b.task.createdAt || "");
+    });
+
+    return items;
+  }
+
+  function toggleTaskOnDay(weekData, taskId, dayIndex, effectiveDay) {
+    if (!weekData || !Array.isArray(weekData.tasks)) return null;
+    var target = null;
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      if (weekData.tasks[i].id === taskId) {
+        target = weekData.tasks[i];
+        break;
+      }
+    }
+    if (!target) return null;
+
+    if (target.completedDay === dayIndex) {
+      target.completedDay = null;
+      target.completedAt = null;
+      if (typeof effectiveDay === "number" && effectiveDay >= target.createdDay) {
+        target.visibleUntilDay = Math.min(4, Math.max(dayIndex, effectiveDay));
+      }
+    } else {
+      target.completedDay = dayIndex;
+      target.completedAt = new Date().toISOString();
+      target.visibleUntilDay = Math.max(target.createdDay, dayIndex);
+    }
+
+    return target;
+  }
+
+  function generateWeeklySummary(weekData, weekKey) {
+    var dates = getWeekDates(weekKey || weekData.weekKey);
+    var tasks = (weekData && weekData.tasks) || [];
+    var completed = [];
+    var unfinished = [];
+    var sameDayCompletedCount = 0;
+    var rolledCompletedCount = 0;
+
+    for (var i = 0; i < tasks.length; i++) {
+      var t = tasks[i];
+      if (t.completedDay !== null && t.completedDay !== undefined) {
+        var span = t.completedDay - t.createdDay;
+        if (span <= 0) sameDayCompletedCount++;
+        else rolledCompletedCount++;
+
+        completed.push({
+          id: t.id,
+          title: t.title,
+          note: t.note,
+          completionResult: String(t.completionResult || "").trim(),
+          createdDay: t.createdDay,
+          completedDay: t.completedDay,
+          createdLabel: DAY_LABELS[t.createdDay],
+          completedLabel: DAY_LABELS[t.completedDay],
+          rolloverDays: Math.max(0, span)
+        });
+      } else {
+        unfinished.push({
+          id: t.id,
+          title: t.title,
+          note: t.note,
+          createdDay: t.createdDay,
+          visibleUntilDay: t.visibleUntilDay,
+          createdLabel: DAY_LABELS[t.createdDay],
+          rolloverDays: Math.max(0, t.visibleUntilDay - t.createdDay)
+        });
+      }
+    }
+
+    completed.sort(function (a, b) {
+      if (a.completedDay !== b.completedDay) return a.completedDay - b.completedDay;
+      return a.createdDay - b.createdDay;
+    });
+
+    var dailyStats = [];
+    for (var d = 0; d < 5; d++) {
+      var dayItems = getTasksForDay(weekData, d);
+      var createdCount = 0;
+      var carriedInCount = 0;
+      var completedCount = 0;
+      var rolledOutCount = 0;
+
+      for (var j = 0; j < dayItems.length; j++) {
+        var item = dayItems[j];
+        if (item.isCarriedIn) carriedInCount++;
+        else createdCount++;
+        if (item.isCompletedHere) completedCount++;
+        if (item.isRolledOut) rolledOutCount++;
+      }
+
+      dailyStats.push({
+        dayIndex: d,
+        label: dates[d].label,
+        shortDate: dates[d].shortDate,
+        totalActive: dayItems.length,
+        createdCount: createdCount,
+        carriedInCount: carriedInCount,
+        completedCount: completedCount,
+        rolledOutCount: rolledOutCount
+      });
+    }
+
+    var total = tasks.length;
+    var completionRate = total === 0 ? 0 : Math.round((completed.length / total) * 100);
+
+    // Build clean, natural human-readable plain text report
+    // Template: no daily progression table; list items directly with completion result appended, each item separated by a blank line.
+    var lines = [];
+    lines.push("【本周工作总结】" + dates[0].chineseDate + " – " + dates[4].chineseDate);
+    lines.push(
+      "本周共记录 " +
+        total +
+        " 项工作，已完成 " +
+        completed.length +
+        " 项，未完成 " +
+        unfinished.length +
+        " 项（完成率 " +
+        completionRate +
+        "%）。"
+    );
+
+    lines.push("");
+    lines.push("已完成事项（" + completed.length + " 项）：");
+    if (completed.length === 0) {
+      lines.push("暂无已完成事项。");
+    } else {
+      for (var c = 0; c < completed.length; c++) {
+        var ci = completed[c];
+        var tag =
+          ci.rolloverDays === 0
+            ? ci.completedLabel + "完成"
+            : ci.createdLabel + "记录，" + ci.completedLabel + "完成";
+        var line = c + 1 + ". " + ci.title + "（" + tag + "）";
+        if (ci.completionResult) {
+          line += " —— 完成情况：" + ci.completionResult;
+        }
+        lines.push("");
+        lines.push(line);
+      }
+    }
+
+    lines.push("");
+    lines.push("未完成 / 待下周跟进（" + unfinished.length + " 项）：");
+    if (unfinished.length === 0) {
+      lines.push("本周工作事项已全部完成。");
+    } else {
+      for (var u = 0; u < unfinished.length; u++) {
+        var ui = unfinished[u];
+        lines.push("");
+        lines.push(u + 1 + ". " + ui.title + "（始于" + ui.createdLabel + "）");
+      }
+    }
+
+    var reportText = lines.join("\n");
+
+    return {
+      weekKey: weekKey || weekData.weekKey,
+      rangeLabel: getWeekRangeLabel(weekKey || weekData.weekKey),
+      total: total,
+      completedCount: completed.length,
+      unfinishedCount: unfinished.length,
+      completionRate: completionRate,
+      sameDayCompletedCount: sameDayCompletedCount,
+      rolledCompletedCount: rolledCompletedCount,
+      completed: completed,
+      unfinished: unfinished,
+      dailyStats: dailyStats,
+      reportText: reportText
+    };
+  }
+
+  return {
+    DAY_LABELS: DAY_LABELS,
+    DAY_SHORT_LABELS: DAY_SHORT_LABELS,
+    SUMMARY_HOUR: SUMMARY_HOUR,
+    SUMMARY_MINUTE: SUMMARY_MINUTE,
+    formatDateISO: formatDateISO,
+    parseDateISO: parseDateISO,
+    getMondayOfWeek: getMondayOfWeek,
+    getWeekKey: getWeekKey,
+    addDaysToISO: addDaysToISO,
+    getWeekDates: getWeekDates,
+    getWeekRangeLabel: getWeekRangeLabel,
+    getWorkdayContext: getWorkdayContext,
+    getCountdownToFridaySummary: getCountdownToFridaySummary,
+    createEmptyWeek: createEmptyWeek,
+    createTask: createTask,
+    applyRollover: applyRollover,
+    getTasksForDay: getTasksForDay,
+    toggleTaskOnDay: toggleTaskOnDay,
+    generateWeeklySummary: generateWeeklySummary
+  };
+});
+
+  </script>
+  <script>
+(function (root) {
+  "use strict";
+
+  var DB_NAME = "apple_worklog_vault_v1";
+  var STORE_NAME = "files";
+  var MEMORY_FALLBACK = {};
+
+  function openDb() {
+    return new Promise(function (resolve, reject) {
+      if (typeof indexedDB === "undefined") {
+        reject(new Error("IndexedDB unavailable"));
+        return;
+      }
+      var req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME);
+        }
+      };
+      req.onsuccess = function () {
+        resolve(req.result);
+      };
+      req.onerror = function () {
+        reject(req.error || new Error("Failed to open IndexedDB"));
+      };
+    });
+  }
+
+  function saveFile(fileId, fileObj) {
+    return openDb()
+      .then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(STORE_NAME, "readwrite");
+          var store = tx.objectStore(STORE_NAME);
+          store.put(fileObj, fileId);
+          tx.oncomplete = function () {
+            db.close();
+            resolve();
+          };
+          tx.onerror = function () {
+            db.close();
+            reject(tx.error);
+          };
+        });
+      })
+      .catch(function () {
+        MEMORY_FALLBACK[fileId] = fileObj;
+      });
+  }
+
+  function getFile(fileId) {
+    return openDb()
+      .then(function (db) {
+        return new Promise(function (resolve, reject) {
+          var tx = db.transaction(STORE_NAME, "readonly");
+          var store = tx.objectStore(STORE_NAME);
+          var req = store.get(fileId);
+          req.onsuccess = function () {
+            db.close();
+            resolve(req.result || MEMORY_FALLBACK[fileId] || null);
+          };
+          req.onerror = function () {
+            db.close();
+            reject(req.error);
+          };
+        });
+      })
+      .catch(function () {
+        return MEMORY_FALLBACK[fileId] || null;
+      });
+  }
+
+  function deleteFile(fileId) {
+    delete MEMORY_FALLBACK[fileId];
+    return openDb()
+      .then(function (db) {
+        return new Promise(function (resolve) {
+          var tx = db.transaction(STORE_NAME, "readwrite");
+          tx.objectStore(STORE_NAME).delete(fileId);
+          tx.oncomplete = function () {
+            db.close();
+            resolve();
+          };
+          tx.onerror = function () {
+            db.close();
+            resolve();
+          };
+        });
+      })
+      .catch(function () {
+        return undefined;
+      });
+  }
+
+  root.WorklogVault = {
+    saveFile: saveFile,
+    getFile: getFile,
+    deleteFile: deleteFile
+  };
+})(typeof self !== "undefined" ? self : this);
+
+  </script>
+  <script>
+(function () {
+  "use strict";
+
+  var Core = window.WorklogCore;
+  var Vault = window.WorklogVault;
+  var STORAGE_KEY = "apple_worklog_v1";
+  var SITE_CATEGORIES = ["全部", "常用工具", "工作文档", "设计参考", "其他"];
+
+  var state = {
+    store: loadStore(),
+    activeWeekKey: Core.getWeekKey(new Date()),
+    activeView: "today", // "today" | "table" | "summary" | "sites"
+    sim: {
+      enabled: false,
+      simulatedDate: null,
+      previewWeek: null
+    },
+    editingTaskId: null,
+    editingNoteTaskId: null,
+    completionModalTaskId: null,
+    sitesFilter: {
+      category: "全部",
+      query: ""
+    },
+    siteModal: {
+      open: false,
+      editingId: null,
+      kind: "url", // "url" | "doc"
+      category: "常用工具",
+      pendingFile: null
+    },
+    undoBuffer: null,
+    toastTimer: null
+  };
+
+  // ---------- Storage & State Helpers ----------
+  function loadStore() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && parsed.weeks) {
+          return {
+            weeks: parsed.weeks,
+            sites: Array.isArray(parsed.sites) ? parsed.sites : [],
+            guideDismissed: Boolean(parsed.guideDismissed)
+          };
+        }
+      }
+    } catch (e) {
+      // Fallback to fresh store
+    }
+    return { weeks: {}, sites: [], guideDismissed: false };
+  }
+
+  function saveStore() {
+    if (state.sim.enabled) return; // Simulation never overwrites real storage
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state.store));
+    } catch (e) {
+      showToast("本地存储空间不足，建议导出 JSON 备份");
+    }
+  }
+
+  function cloneObj(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function getEffectiveNow() {
+    return state.sim.enabled && state.sim.simulatedDate
+      ? new Date(state.sim.simulatedDate.getTime())
+      : new Date();
+  }
+
+  function getWeekData(weekKey) {
+    if (state.sim.enabled && state.sim.previewWeek && state.sim.previewWeek.weekKey === weekKey) {
+      return state.sim.previewWeek;
+    }
+    if (!state.store.weeks[weekKey]) {
+      state.store.weeks[weekKey] = Core.createEmptyWeek(weekKey);
+    }
+    return state.store.weeks[weekKey];
+  }
+
+  function ensureRolloverAndSettlement(options) {
+    var opts = options || {};
+    var now = getEffectiveNow();
+    var weekData = getWeekData(state.activeWeekKey);
+    var ctx = Core.getWorkdayContext(now, state.activeWeekKey);
+
+    var rollRes = Core.applyRollover(weekData, ctx.effectiveDay);
+    if (rollRes.changed) {
+      saveStore();
+      if (opts.notifyRollover && rollRes.rolledCount > 0) {
+        showToast("已自动顺延 " + rollRes.rolledCount + " 项未完成工作到今日");
+      }
+    }
+
+    // Trigger Friday 17:30 automatic summary settlement
+    if (
+      ctx.relation === "current" &&
+      ctx.isFridaySettlementReached &&
+      !weekData.autoSettled
+    ) {
+      weekData.autoSettled = true;
+      weekData.summaryGeneratedAt = now.toISOString();
+      saveStore();
+      state.activeView = "summary";
+      showToast("周五 17:30 已到，系统已自动清点并生成本周总结");
+    }
+
+    return { now: now, weekData: weekData, ctx: ctx };
+  }
+
+  // ---------- Toast ----------
+  var toastEl = document.getElementById("toast");
+  var toastMsgEl = document.getElementById("toastMessage");
+  var toastActionBtn = document.getElementById("toastActionBtn");
+
+  function showToast(message, actionLabel, onAction) {
+    if (state.toastTimer) {
+      clearTimeout(state.toastTimer);
+      state.toastTimer = null;
+    }
+    toastMsgEl.textContent = message;
+    if (actionLabel && typeof onAction === "function") {
+      toastActionBtn.textContent = actionLabel;
+      toastActionBtn.classList.remove("hidden");
+      toastActionBtn.onclick = function () {
+        hideToast();
+        onAction();
+      };
+    } else {
+      toastActionBtn.classList.add("hidden");
+      toastActionBtn.onclick = null;
+    }
+    toastEl.setAttribute("data-open", "true");
+    toastEl.setAttribute("aria-hidden", "false");
+    state.toastTimer = setTimeout(hideToast, 4200);
+  }
+
+  function hideToast() {
+    toastEl.setAttribute("data-open", "false");
+    toastEl.setAttribute("aria-hidden", "true");
+  }
+
+  // ---------- Task Actions ----------
+  function addTask(title, dayIndex) {
+    var trimmed = String(title || "").trim();
+    if (!trimmed) return;
+
+    var weekData = getWeekData(state.activeWeekKey);
+    var now = getEffectiveNow();
+    var ctx = Core.getWorkdayContext(now, state.activeWeekKey);
+    var task = Core.createTask(trimmed, dayIndex);
+    weekData.tasks.push(task);
+
+    // If user backfills an earlier day while today is later, immediately roll it forward
+    if (ctx.effectiveDay > dayIndex) {
+      Core.applyRollover(weekData, ctx.effectiveDay);
+    }
+
+    saveStore();
+    renderAll();
+  }
+
+  function toggleTask(taskId, dayIndex) {
+    var weekData = getWeekData(state.activeWeekKey);
+    var now = getEffectiveNow();
+    var ctx = Core.getWorkdayContext(now, state.activeWeekKey);
+    var updated = Core.toggleTaskOnDay(weekData, taskId, dayIndex, ctx.effectiveDay);
+    saveStore();
+    renderAll();
+
+    // Pop up completion result modal when marking a task as completed
+    if (updated && updated.completedDay !== null) {
+      openCompletionModal(updated);
+    }
+  }
+
+  function updateTaskCompletionResult(taskId, resultText) {
+    var weekData = getWeekData(state.activeWeekKey);
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      if (weekData.tasks[i].id === taskId) {
+        weekData.tasks[i].completionResult = String(resultText || "").trim();
+        break;
+      }
+    }
+    saveStore();
+    renderAll();
+  }
+
+  function updateTaskTitle(taskId, newTitle) {
+    var trimmed = String(newTitle || "").trim();
+    state.editingTaskId = null;
+    if (!trimmed) {
+      renderAll();
+      return;
+    }
+    var weekData = getWeekData(state.activeWeekKey);
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      if (weekData.tasks[i].id === taskId) {
+        weekData.tasks[i].title = trimmed;
+        break;
+      }
+    }
+    saveStore();
+    renderAll();
+  }
+
+  function updateTaskNote(taskId, newNote) {
+    state.editingNoteTaskId = null;
+    var weekData = getWeekData(state.activeWeekKey);
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      if (weekData.tasks[i].id === taskId) {
+        weekData.tasks[i].note = String(newNote || "").trim();
+        break;
+      }
+    }
+    saveStore();
+    renderAll();
+  }
+
+  function deleteTask(taskId) {
+    var weekData = getWeekData(state.activeWeekKey);
+    var idx = -1;
+    for (var i = 0; i < weekData.tasks.length; i++) {
+      if (weekData.tasks[i].id === taskId) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === -1) return;
+
+    var removed = weekData.tasks.splice(idx, 1)[0];
+    state.undoBuffer = { weekKey: state.activeWeekKey, task: removed, index: idx };
+    saveStore();
+    renderAll();
+
+    showToast("已删除「" + removed.title + "」", "撤销", function () {
+      if (!state.undoBuffer) return;
+      var targetWeek = getWeekData(state.undoBuffer.weekKey);
+      targetWeek.tasks.splice(state.undoBuffer.index, 0, state.undoBuffer.task);
+      state.undoBuffer = null;
+      saveStore();
+      renderAll();
+    });
+  }
+
+  function carryUnfinishedToNextWeek(unfinishedItems) {
+    if (!unfinishedItems || unfinishedItems.length === 0) return;
+    var nextWeekKey = Core.addDaysToISO(state.activeWeekKey, 7);
+    if (!state.store.weeks[nextWeekKey]) {
+      state.store.weeks[nextWeekKey] = Core.createEmptyWeek(nextWeekKey);
+    }
+    var nextWeek = state.store.weeks[nextWeekKey];
+    var existingTitles = {};
+    for (var i = 0; i < nextWeek.tasks.length; i++) {
+      existingTitles[nextWeek.tasks[i].title] = true;
+    }
+
+    var added = 0;
+    for (var j = 0; j < unfinishedItems.length; j++) {
+      var u = unfinishedItems[j];
+      if (!existingTitles[u.title]) {
+        nextWeek.tasks.push(
+          Core.createTask(u.title, 0, {
+            note: u.note || "",
+            carriedFromPrevWeek: true
+          })
+        );
+        added++;
+      }
+    }
+    saveStore();
+    showToast(
+      added > 0
+        ? "已将 " + added + " 项未完成工作结转至下周周一"
+        : "下周周一已包含这些待办事项"
+    );
+  }
+
+  // ---------- Demo & Simulation ----------
+  function populateDemoData() {
+    var weekData = getWeekData(state.activeWeekKey);
+    var now = getEffectiveNow();
+    var ctx = Core.getWorkdayContext(now, state.activeWeekKey);
+    var todayIdx = ctx.effectiveDay >= 0 ? ctx.effectiveDay : 1;
+
+    var demoTasks = [
+      Core.createTask("确认本周产品迭代优先级与排期", 0, {
+        completed: true,
+        completionResult: "已完成排期表输出并同步全体研发"
+      }),
+      Core.createTask("完成登录页视觉改版走查", 0, {
+        completed: todayIdx >= 1,
+        note: "重点核对苹方字重与间距",
+        completionResult: todayIdx >= 1 ? "已走查 12 处细节并完成验收" : ""
+      }),
+      Core.createTask("整理客户反馈高频问题清单", 0, { completed: false }),
+      Core.createTask("同步研发接口联调进度", Math.min(todayIdx, 1), {
+        completed: false
+      }),
+      Core.createTask("撰写周报并与团队对齐下周计划", 4, { completed: false })
+    ];
+
+    if (todayIdx >= 1 && demoTasks[1].completedDay !== null) {
+      demoTasks[1].completedDay = 1;
+      demoTasks[1].visibleUntilDay = 1;
+    }
+
+    weekData.tasks = demoTasks;
+    weekData.autoSettled = false;
+    weekData.summaryGeneratedAt = null;
+    Core.applyRollover(weekData, ctx.effectiveDay);
+    saveStore();
+    renderAll();
+    showToast("已填充本周示例工作记录");
+  }
+
+  function startSimulation(dayIndex, hour, minute) {
+    var realNow = new Date();
+    var currentWeekKey = Core.getWeekKey(realNow);
+    state.activeWeekKey = currentWeekKey;
+
+    if (!state.sim.enabled) {
+      var baseWeek = state.store.weeks[currentWeekKey]
+        ? cloneObj(state.store.weeks[currentWeekKey])
+        : Core.createEmptyWeek(currentWeekKey);
+      // If user's real week is empty, seed a small realistic Monday starter so simulation is immediately meaningful
+      if (baseWeek.tasks.length === 0) {
+        baseWeek.tasks = [
+          Core.createTask("输出本周项目排期表", 0, { completed: true }),
+          Core.createTask("完成首页极简样式优化", 0, { completed: false }),
+          Core.createTask("跟进接口联调与验收", 0, { completed: false })
+        ];
+      }
+      state.sim.previewWeek = baseWeek;
+      state.sim.enabled = true;
+    } else {
+      // Reset previewWeek tasks' visibleUntilDay if stepping backwards so backward simulation works cleanly
+      var tasks = state.sim.previewWeek.tasks;
+      for (var i = 0; i < tasks.length; i++) {
+        if (tasks[i].completedDay !== null && tasks[i].completedDay > dayIndex) {
+          tasks[i].completedDay = null;
+          tasks[i].completedAt = null;
+        }
+        tasks[i].visibleUntilDay = tasks[i].createdDay;
+      }
+      if (!(dayIndex === 4 && (hour > 17 || (hour === 17 && minute >= 30)))) {
+        state.sim.previewWeek.autoSettled = false;
+        state.sim.previewWeek.summaryGeneratedAt = null;
+      }
+    }
+
+    var monday = Core.parseDateISO(currentWeekKey);
+    state.sim.simulatedDate = new Date(
+      monday.getFullYear(),
+      monday.getMonth(),
+      monday.getDate() + dayIndex,
+      hour,
+      minute,
+      0,
+      0
+    );
+
+    if (dayIndex < 4 || hour < 17 || (hour === 17 && minute < 30)) {
+      if (state.activeView === "summary") {
+        state.activeView = "today";
+      }
+    }
+
+    ensureRolloverAndSettlement({ notifyRollover: true });
+    renderAll();
+  }
+
+  function exitSimulation() {
+    state.sim.enabled = false;
+    state.sim.simulatedDate = null;
+    state.sim.previewWeek = null;
+    state.activeWeekKey = Core.getWeekKey(new Date());
+    if (state.activeView === "summary") {
+      state.activeView = "today";
+    }
+    ensureRolloverAndSettlement();
+    renderAll();
+    showToast("已恢复真实系统时间");
+  }
+
+  // ---------- Rendering ----------
+  function renderAll() {
+    var result = ensureRolloverAndSettlement();
+    var now = result.now;
+    var weekData = result.weekData;
+    var ctx = result.ctx;
+
+    renderToolbar(now, weekData, ctx);
+    renderBanners();
+    renderViews(now, weekData, ctx);
+  }
+
+  function renderToolbar(now, weekData, ctx) {
+    document.getElementById("weekRangeLabel").textContent =
+      Core.getWeekRangeLabel(state.activeWeekKey);
+
+    var currentWeekKey = Core.getWeekKey(now);
+    var goCurrentBtn = document.getElementById("goCurrentWeekBtn");
+    goCurrentBtn.classList.toggle("hidden", state.activeWeekKey === currentWeekKey);
+
+    // Segmented buttons & GPU sliding thumb
+    var segControl = document.querySelector(".segmented-control");
+    var segBtns = document.querySelectorAll(".seg-btn");
+    var activeIdx = 0;
+    for (var i = 0; i < segBtns.length; i++) {
+      var btn = segBtns[i];
+      var isActive = btn.getAttribute("data-view") === state.activeView;
+      btn.classList.toggle("active", isActive);
+      if (isActive) activeIdx = i;
+    }
+    if (segControl) {
+      segControl.style.setProperty("--seg-index", String(activeIdx));
+    }
+
+    document
+      .getElementById("summaryReadyDot")
+      .classList.toggle("hidden", !weekData.autoSettled);
+
+    // Status pill
+    var statusPill = document.getElementById("statusPill");
+    var statusText = document.getElementById("statusPillText");
+    var countdown = Core.getCountdownToFridaySummary(now);
+    if (ctx.isFridaySettlementReached || weekData.autoSettled) {
+      statusPill.classList.add("settled");
+      statusText.textContent = "周五 17:30 · 已自动结算本周";
+    } else {
+      statusPill.classList.remove("settled");
+      var dayName =
+        ctx.todayDayIndex !== null ? Core.DAY_LABELS[ctx.todayDayIndex] : "本周";
+      statusText.textContent = dayName + " · " + countdown.text;
+    }
+
+    // Simulation button state
+    var simBtn = document.getElementById("simToggleBtn");
+    simBtn.classList.toggle("active-sim", state.sim.enabled);
+    simBtn.textContent = state.sim.enabled ? "模拟中" : "时间模拟";
+    document
+      .getElementById("simResetBtn")
+      .classList.toggle("hidden", !state.sim.enabled);
+
+    var simDayBtns = document.querySelectorAll(".sim-day-btn");
+    for (var j = 0; j < simDayBtns.length; j++) {
+      var sb = simDayBtns[j];
+      var match =
+        state.sim.enabled &&
+        ctx.todayDayIndex === Number(sb.getAttribute("data-sim-day"));
+      sb.classList.toggle("active", match);
+    }
+  }
+
+  function renderBanners() {
+    var simBanner = document.getElementById("simBanner");
+    var simBannerText = document.getElementById("simBannerText");
+    if (state.sim.enabled && state.sim.simulatedDate) {
+      var d = state.sim.simulatedDate;
+      var dayLabel = Core.DAY_LABELS[d.getDay() - 1] || "";
+      var hh = String(d.getHours()).padStart(2, "0");
+      var mm = String(d.getMinutes()).padStart(2, "0");
+      simBannerText.textContent =
+        "演示预览模式：当前模拟为 " +
+        dayLabel +
+        " " +
+        hh +
+        ":" +
+        mm +
+        "（此模式下操作不会覆盖真实数据）";
+      simBanner.classList.remove("hidden");
+    } else {
+      simBanner.classList.add("hidden");
+    }
+
+    var guideStrip = document.getElementById("guideStrip");
+    guideStrip.classList.toggle("hidden", state.store.guideDismissed);
+  }
+
+  function renderViews(now, weekData, ctx) {
+    document
+      .getElementById("tableView")
+      .classList.toggle("active", state.activeView === "table");
+    document
+      .getElementById("todayView")
+      .classList.toggle("active", state.activeView === "today");
+    document
+      .getElementById("summaryView")
+      .classList.toggle("active", state.activeView === "summary");
+    document
+      .getElementById("sitesView")
+      .classList.toggle("active", state.activeView === "sites");
+
+    if (state.activeView === "table") {
+      renderWeekTable(weekData, ctx);
+    } else if (state.activeView === "today") {
+      renderTodayFocus(now, weekData, ctx);
+    } else if (state.activeView === "summary") {
+      renderSummaryView(weekData, ctx);
+    } else {
+      renderSitesView();
+    }
+  }
+
+  function renderTaskRow(item, options) {
+    var opts = options || {};
+    var task = item.task;
+    var row = document.createElement("div");
+    row.className = "task-row";
+    if (item.isCompletedHere) row.classList.add("is-completed");
+    if (item.isRolledOut) row.classList.add("is-rolled-out");
+
+    // Checkbox or rolled indicator
+    if (item.isRolledOut) {
+      var ind = document.createElement("span");
+      ind.className = "rolled-indicator";
+      ind.title = "此事项未在当日完成，已自动顺延至次日";
+      ind.textContent = "→";
+      row.appendChild(ind);
+    } else {
+      var check = document.createElement("input");
+      check.type = "checkbox";
+      check.className = "task-check";
+      check.checked = item.isCompletedHere;
+      check.setAttribute("aria-label", "标记完成：" + task.title);
+      check.addEventListener("change", function () {
+        toggleTask(task.id, item.dayIndex);
+      });
+      row.appendChild(check);
+    }
+
+    // Body
+    var body = document.createElement("div");
+    body.className = "task-body";
+
+    if (state.editingTaskId === task.id && !item.isRolledOut) {
+      var editInput = document.createElement("input");
+      editInput.type = "text";
+      editInput.className = "task-edit-input";
+      editInput.value = task.title;
+      editInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          updateTaskTitle(task.id, editInput.value);
+        } else if (e.key === "Escape") {
+          state.editingTaskId = null;
+          renderAll();
+        }
+      });
+      editInput.addEventListener("blur", function () {
+        updateTaskTitle(task.id, editInput.value);
+      });
+      body.appendChild(editInput);
+      setTimeout(function () {
+        editInput.focus();
+        editInput.select();
+      }, 0);
+    } else {
+      var titleEl = document.createElement("div");
+      titleEl.className = "task-title";
+      titleEl.textContent = task.title;
+      if (!item.isRolledOut) {
+        titleEl.title = "双击可修改内容";
+        titleEl.addEventListener("dblclick", function () {
+          state.editingTaskId = task.id;
+          renderAll();
+        });
+      }
+      body.appendChild(titleEl);
+    }
+
+    // Optional Note
+    if (state.editingNoteTaskId === task.id && !item.isRolledOut) {
+      var noteInput = document.createElement("input");
+      noteInput.type = "text";
+      noteInput.className = "task-edit-input";
+      noteInput.style.marginTop = "4px";
+      noteInput.placeholder = "添加简短备注，按 Enter 保存...";
+      noteInput.value = task.note || "";
+      noteInput.addEventListener("keydown", function (e) {
+        if (e.key === "Enter") {
+          updateTaskNote(task.id, noteInput.value);
+        } else if (e.key === "Escape") {
+          state.editingNoteTaskId = null;
+          renderAll();
+        }
+      });
+      noteInput.addEventListener("blur", function () {
+        updateTaskNote(task.id, noteInput.value);
+      });
+      body.appendChild(noteInput);
+      setTimeout(function () {
+        noteInput.focus();
+      }, 0);
+    } else if (task.note) {
+      var noteEl = document.createElement("div");
+      noteEl.className = "task-note";
+      noteEl.textContent = task.note;
+      body.appendChild(noteEl);
+    }
+
+    if (item.isCompletedHere && task.completionResult) {
+      var resultEl = document.createElement("div");
+      resultEl.className = "task-result";
+      resultEl.title = "点击修改完成情况";
+      resultEl.textContent = "完成情况：" + task.completionResult;
+      resultEl.addEventListener("click", function () {
+        openCompletionModal(task);
+      });
+      body.appendChild(resultEl);
+    }
+
+    // Meta pills
+    var meta = document.createElement("div");
+    meta.className = "task-meta";
+    var hasMeta = false;
+
+    if (item.isRolledOut) {
+      var rolledOutPill = document.createElement("span");
+      rolledOutPill.className = "meta-pill rolled-out";
+      rolledOutPill.textContent = "已顺延至" + item.rolledToLabel;
+      meta.appendChild(rolledOutPill);
+      hasMeta = true;
+    } else {
+      if (item.isCarriedIn) {
+        var carriedPill = document.createElement("span");
+        carriedPill.className = "meta-pill carried";
+        carriedPill.textContent =
+          item.carriedDaysCount > 1
+            ? "自" + item.originDayLabel + "顺延 · " + item.carriedDaysCount + "天"
+            : "自" + item.originDayLabel + "顺延";
+        meta.appendChild(carriedPill);
+        hasMeta = true;
+      } else if (task.carriedFromPrevWeek && item.dayIndex === 0) {
+        var prevWeekPill = document.createElement("span");
+        prevWeekPill.className = "meta-pill carried";
+        prevWeekPill.textContent = "自上周结转";
+        meta.appendChild(prevWeekPill);
+        hasMeta = true;
+      }
+
+      if (item.isCompletedHere && item.isCarriedIn) {
+        var donePill = document.createElement("span");
+        donePill.className = "meta-pill done-tag";
+        donePill.textContent = "已解决";
+        meta.appendChild(donePill);
+        hasMeta = true;
+      }
+    }
+
+    if (hasMeta) {
+      body.appendChild(meta);
+    }
+
+    row.appendChild(body);
+
+    // Actions (only on active/completed items, not historical rolled-out copies)
+    if (!item.isRolledOut && !opts.hideActions) {
+      var actions = document.createElement("div");
+      actions.className = "task-actions";
+
+      var noteBtn = document.createElement("button");
+      noteBtn.className = "task-action-btn";
+      noteBtn.title = "添加或修改备注";
+      noteBtn.setAttribute("aria-label", "添加或修改备注");
+      noteBtn.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M11.3 2.5a1.5 1.5 0 0 1 2.2 2.1L5.4 12.7l-3 .8.8-3 8.1-8z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      noteBtn.addEventListener("click", function () {
+        state.editingNoteTaskId = task.id;
+        renderAll();
+      });
+
+      var delBtn = document.createElement("button");
+      delBtn.className = "task-action-btn delete";
+      delBtn.title = "删除事项";
+      delBtn.setAttribute("aria-label", "删除事项");
+      delBtn.innerHTML =
+        '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+      delBtn.addEventListener("click", function () {
+        deleteTask(task.id);
+      });
+
+      actions.appendChild(noteBtn);
+      actions.appendChild(delBtn);
+      row.appendChild(actions);
+    }
+
+    return row;
+  }
+
+  function renderWeekTable(weekData, ctx) {
+    var tableEl = document.getElementById("weekTable");
+    tableEl.innerHTML = "";
+    var dates = Core.getWeekDates(state.activeWeekKey);
+
+    for (var d = 0; d < 5; d++) {
+      (function (dayInfo) {
+        var col = document.createElement("div");
+        col.className = "day-col";
+        var isToday = ctx.todayDayIndex === dayInfo.dayIndex;
+        var isPast =
+          ctx.relation === "past" ||
+          (ctx.relation === "current" && dayInfo.dayIndex < ctx.effectiveDay);
+
+        if (isToday) col.classList.add("is-today");
+        else if (isPast) col.classList.add("is-past");
+
+        var items = Core.getTasksForDay(weekData, dayInfo.dayIndex);
+        var activeOrDoneItems = items.filter(function (i) {
+          return !i.isRolledOut;
+        });
+        var rolledOutItems = items.filter(function (i) {
+          return i.isRolledOut;
+        });
+        var doneCount = activeOrDoneItems.filter(function (i) {
+          return i.isCompletedHere;
+        }).length;
+        var totalForProgress = items.length;
+        var pct =
+          totalForProgress === 0 ? 0 : Math.round((doneCount / totalForProgress) * 100);
+
+        // Header
+        var header = document.createElement("div");
+        header.className = "day-header";
+
+        var topRow = document.createElement("div");
+        topRow.className = "day-header-top";
+
+        var titleGroup = document.createElement("div");
+        titleGroup.className = "day-title-group";
+
+        var nameEl = document.createElement("span");
+        nameEl.className = "day-name";
+        nameEl.textContent = dayInfo.label;
+
+        var dateEl = document.createElement("span");
+        dateEl.className = "day-date";
+        dateEl.textContent = dayInfo.chineseDate;
+
+        titleGroup.appendChild(nameEl);
+        titleGroup.appendChild(dateEl);
+
+        if (isToday) {
+          var badge = document.createElement("span");
+          badge.className = "today-badge";
+          badge.textContent = "今天";
+          titleGroup.appendChild(badge);
+        }
+
+        var countEl = document.createElement("span");
+        countEl.className = "day-count";
+        countEl.textContent =
+          totalForProgress > 0 ? doneCount + " / " + totalForProgress : "0 项";
+
+        topRow.appendChild(titleGroup);
+        topRow.appendChild(countEl);
+        header.appendChild(topRow);
+
+        var track = document.createElement("div");
+        track.className = "day-progress-track";
+        var fill = document.createElement("div");
+        fill.className = "day-progress-fill";
+        if (totalForProgress > 0 && doneCount === totalForProgress) {
+          fill.classList.add("all-done");
+        }
+        fill.style.transform = "scaleX(" + (pct / 100).toFixed(3) + ")";
+        track.appendChild(fill);
+        header.appendChild(track);
+        col.appendChild(header);
+
+        // Inline Add Box
+        var addBox = document.createElement("div");
+        addBox.className = "day-add-box";
+        var input = document.createElement("input");
+        input.type = "text";
+        input.className = "add-input";
+        input.placeholder = isToday ? "+ 添加今日待办，按 Enter 确认" : "+ 添加" + dayInfo.label + "待办";
+        input.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" && input.value.trim()) {
+            addTask(input.value, dayInfo.dayIndex);
+          }
+        });
+        addBox.appendChild(input);
+        col.appendChild(addBox);
+
+        // Tasks List
+        var list = document.createElement("div");
+        list.className = "day-tasks";
+
+        if (items.length === 0) {
+          var empty = document.createElement("div");
+          empty.className = "day-empty";
+          empty.textContent = isPast ? "当日暂无记录" : "暂无待办事项";
+          list.appendChild(empty);
+        } else {
+          for (var j = 0; j < activeOrDoneItems.length; j++) {
+            list.appendChild(renderTaskRow(activeOrDoneItems[j]));
+          }
+
+          if (rolledOutItems.length > 0) {
+            var label = document.createElement("div");
+            label.className = "rolled-section-label";
+            label.textContent = "未完成 · 已自动顺延";
+            list.appendChild(label);
+
+            for (var k = 0; k < rolledOutItems.length; k++) {
+              list.appendChild(renderTaskRow(rolledOutItems[k]));
+            }
+          }
+        }
+
+        col.appendChild(list);
+        tableEl.appendChild(col);
+      })(dates[d]);
+    }
+  }
+
+  function renderTodayFocus(now, weekData, ctx) {
+    var panel = document.getElementById("todayPanel");
+    panel.innerHTML = "";
+
+    var dates = Core.getWeekDates(state.activeWeekKey);
+    var focusDayIdx =
+      ctx.todayDayIndex !== null
+        ? ctx.todayDayIndex
+        : ctx.effectiveDay >= 0
+        ? ctx.effectiveDay
+        : 0;
+    var dayInfo = dates[focusDayIdx];
+    var items = Core.getTasksForDay(weekData, focusDayIdx).filter(function (i) {
+      return !i.isRolledOut;
+    });
+
+    var carriedItems = items.filter(function (i) {
+      return i.isCarriedIn && !i.isCompletedHere;
+    });
+    var todayPending = items.filter(function (i) {
+      return !i.isCarriedIn && !i.isCompletedHere;
+    });
+    var doneItems = items.filter(function (i) {
+      return i.isCompletedHere;
+    });
+
+    // Header
+    var header = document.createElement("div");
+    header.className = "today-header";
+    var left = document.createElement("div");
+    var title = document.createElement("div");
+    title.className = "today-title";
+    title.textContent = dayInfo.label + " · " + dayInfo.chineseDate;
+    var sub = document.createElement("div");
+    sub.className = "today-subtitle";
+    sub.textContent =
+      "待完成 " +
+      (carriedItems.length + todayPending.length) +
+      " 项 · 已完成 " +
+      doneItems.length +
+      " 项";
+    left.appendChild(title);
+    left.appendChild(sub);
+    header.appendChild(left);
+    panel.appendChild(header);
+
+    // Add row
+    var addRow = document.createElement("div");
+    addRow.className = "today-add-row";
+    var input = document.createElement("input");
+    input.type = "text";
+    input.className = "add-input";
+    input.placeholder = "写下" + dayInfo.label + "要推进的工作事项...";
+    var addBtn = document.createElement("button");
+    addBtn.className = "primary-btn";
+    addBtn.textContent = "添加";
+    function submitToday() {
+      if (input.value.trim()) {
+        addTask(input.value, focusDayIdx);
+      }
+    }
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") submitToday();
+    });
+    addBtn.addEventListener("click", submitToday);
+    addRow.appendChild(input);
+    addRow.appendChild(addBtn);
+    panel.appendChild(addRow);
+
+    if (items.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "day-empty";
+      empty.textContent = "今天还没有待办事项，在上方输入一条开始吧。";
+      panel.appendChild(empty);
+      return;
+    }
+
+    if (carriedItems.length > 0) {
+      var cg = document.createElement("div");
+      cg.className = "focus-group-title";
+      cg.textContent = "自动顺延自前几日（" + carriedItems.length + "）";
+      panel.appendChild(cg);
+      for (var i = 0; i < carriedItems.length; i++) {
+        panel.appendChild(renderTaskRow(carriedItems[i]));
+      }
+    }
+
+    if (todayPending.length > 0) {
+      var tg = document.createElement("div");
+      tg.className = "focus-group-title";
+      tg.textContent = dayInfo.label + "新增待办（" + todayPending.length + "）";
+      panel.appendChild(tg);
+      for (var j = 0; j < todayPending.length; j++) {
+        panel.appendChild(renderTaskRow(todayPending[j]));
+      }
+    }
+
+    if (doneItems.length > 0) {
+      var dg = document.createElement("div");
+      dg.className = "focus-group-title";
+      dg.textContent = "已完成（" + doneItems.length + "）";
+      panel.appendChild(dg);
+      for (var k = 0; k < doneItems.length; k++) {
+        panel.appendChild(renderTaskRow(doneItems[k]));
+      }
+    }
+  }
+
+  function renderSummaryView(weekData, ctx) {
+    var panel = document.getElementById("summaryPanel");
+    panel.innerHTML = "";
+
+    var summary = Core.generateWeeklySummary(weekData, state.activeWeekKey);
+
+    // Hero card
+    var hero = document.createElement("div");
+    hero.className = "summary-hero";
+    var heroLeft = document.createElement("div");
+    var heroTitle = document.createElement("div");
+    heroTitle.className = "summary-hero-title";
+    heroTitle.textContent = "本周工作总结 · " + summary.rangeLabel;
+    var heroSub = document.createElement("div");
+    heroSub.className = "summary-hero-sub";
+    heroSub.textContent = weekData.autoSettled
+      ? "已于周五 17:30 自动清点并生成本周汇总（同一顺延事项已去重统计）"
+      : "实时进度预览 · 系统将在本周五 17:30 自动正式结算本周总结";
+    heroLeft.appendChild(heroTitle);
+    heroLeft.appendChild(heroSub);
+
+    var heroActions = document.createElement("div");
+    heroActions.className = "summary-hero-actions";
+
+    if (summary.unfinishedCount > 0) {
+      var carryNextBtn = document.createElement("button");
+      carryNextBtn.className = "subtle-btn";
+      carryNextBtn.textContent = "结转未完成项到下周周一";
+      carryNextBtn.addEventListener("click", function () {
+        carryUnfinishedToNextWeek(summary.unfinished);
+      });
+      heroActions.appendChild(carryNextBtn);
+    }
+
+    var exportTxtBtn = document.createElement("button");
+    exportTxtBtn.className = "subtle-btn";
+    exportTxtBtn.textContent = "导出文本 (.txt)";
+    exportTxtBtn.addEventListener("click", function () {
+      downloadFile(
+        "本周工作总结-" + summary.weekKey + ".txt",
+        summary.reportText,
+        "text/plain;charset=utf-8"
+      );
+    });
+    heroActions.appendChild(exportTxtBtn);
+
+    var copyBtn = document.createElement("button");
+    copyBtn.className = "primary-btn";
+    copyBtn.style.padding = "8px 16px";
+    copyBtn.textContent = "复制总结文本";
+    copyBtn.addEventListener("click", function () {
+      copyText(summary.reportText);
+    });
+    heroActions.appendChild(copyBtn);
+
+    hero.appendChild(heroLeft);
+    hero.appendChild(heroActions);
+    panel.appendChild(hero);
+
+    // Metrics
+    var metrics = document.createElement("div");
+    metrics.className = "summary-metrics";
+    var metricDefs = [
+      {
+        label: "本周总工作事项",
+        value: summary.total,
+        cls: "",
+        sub: "周一至周五去重总计"
+      },
+      {
+        label: "已完成事项",
+        value: summary.completedCount,
+        cls: "green",
+        sub:
+          "当日完成 " +
+          summary.sameDayCompletedCount +
+          " · 顺延完成 " +
+          summary.rolledCompletedCount
+      },
+      {
+        label: "未完成 / 待跟进",
+        value: summary.unfinishedCount,
+        cls: summary.unfinishedCount > 0 ? "amber" : "",
+        sub: summary.unfinishedCount === 0 ? "本周事项已清零" : "可一键结转至下周"
+      },
+      {
+        label: "本周完成率",
+        value: summary.completionRate + "%",
+        cls: "blue",
+        sub: ctx.isFridaySettlementReached ? "最终结算完成率" : "当前实时完成率"
+      }
+    ];
+
+    for (var m = 0; m < metricDefs.length; m++) {
+      var md = metricDefs[m];
+      var card = document.createElement("div");
+      card.className = "metric-card";
+      card.innerHTML =
+        '<div class="metric-label"></div>' +
+        '<div class="metric-value ' +
+        md.cls +
+        '"></div>' +
+        '<div class="metric-sub"></div>';
+      card.querySelector(".metric-label").textContent = md.label;
+      card.querySelector(".metric-value").textContent = md.value;
+      card.querySelector(".metric-sub").textContent = md.sub;
+      metrics.appendChild(card);
+    }
+    panel.appendChild(metrics);
+
+    // Two-column detail grid
+    var grid = document.createElement("div");
+    grid.className = "summary-grid";
+
+    // Left: Completed & Unfinished lists
+    var leftCard = document.createElement("div");
+    leftCard.className = "summary-card";
+
+    var compHeader = document.createElement("div");
+    compHeader.className = "summary-card-header";
+    var compTitle = document.createElement("div");
+    compTitle.className = "summary-card-title";
+    compTitle.textContent = "清点明细：已完成（" + summary.completedCount + "）";
+    compHeader.appendChild(compTitle);
+    leftCard.appendChild(compHeader);
+
+    var compList = document.createElement("div");
+    compList.className = "summary-list";
+    if (summary.completed.length === 0) {
+      var noComp = document.createElement("div");
+      noComp.className = "day-empty";
+      noComp.style.padding = "14px";
+      noComp.textContent = "本周暂无已完成事项";
+      compList.appendChild(noComp);
+    } else {
+      for (var c = 0; c < summary.completed.length; c++) {
+        var ci = summary.completed[c];
+        var itemEl = document.createElement("div");
+        itemEl.className = "summary-item";
+        var itemL = document.createElement("div");
+        itemL.className = "summary-item-left";
+        itemL.style.flexDirection = "column";
+        itemL.style.gap = "3px";
+
+        var itemTitle = document.createElement("div");
+        itemTitle.textContent = "✓ " + ci.title;
+        itemL.appendChild(itemTitle);
+
+        if (ci.completionResult) {
+          var itemResult = document.createElement("div");
+          itemResult.style.fontSize = "12px";
+          itemResult.style.color = "#1c6b31";
+          itemResult.textContent = "完成情况：" + ci.completionResult;
+          itemL.appendChild(itemResult);
+        }
+
+        var itemR = document.createElement("span");
+        itemR.className = "summary-item-tag";
+        itemR.textContent =
+          ci.rolloverDays === 0
+            ? ci.completedLabel + "当日完成"
+            : ci.createdLabel + " → " + ci.completedLabel + "完成";
+        itemEl.appendChild(itemL);
+        itemEl.appendChild(itemR);
+        compList.appendChild(itemEl);
+      }
+    }
+    leftCard.appendChild(compList);
+
+    var unfinHeader = document.createElement("div");
+    unfinHeader.className = "summary-card-header";
+    unfinHeader.style.marginTop = "20px";
+    var unfinTitle = document.createElement("div");
+    unfinTitle.className = "summary-card-title";
+    unfinTitle.textContent = "未完成 / 待跟进（" + summary.unfinishedCount + "）";
+    unfinHeader.appendChild(unfinTitle);
+    leftCard.appendChild(unfinHeader);
+
+    var unfinList = document.createElement("div");
+    unfinList.className = "summary-list";
+    if (summary.unfinished.length === 0) {
+      var noUnfin = document.createElement("div");
+      noUnfin.className = "day-empty";
+      noUnfin.style.padding = "14px";
+      noUnfin.textContent = "本周工作已全部完成";
+      unfinList.appendChild(noUnfin);
+    } else {
+      for (var u = 0; u < summary.unfinished.length; u++) {
+        var ui = summary.unfinished[u];
+        var uEl = document.createElement("div");
+        uEl.className = "summary-item";
+        var uL = document.createElement("div");
+        uL.className = "summary-item-left";
+        uL.textContent = "○ " + ui.title;
+        var uR = document.createElement("span");
+        uR.className = "summary-item-tag";
+        uR.textContent = "始于" + ui.createdLabel;
+        uEl.appendChild(uL);
+        uEl.appendChild(uR);
+        unfinList.appendChild(uEl);
+      }
+    }
+    leftCard.appendChild(unfinList);
+    grid.appendChild(leftCard);
+
+    // Right: Plain-text summary output (no daily progression table)
+    var rightCard = document.createElement("div");
+    rightCard.className = "summary-card";
+
+    var mdHeader = document.createElement("div");
+    mdHeader.className = "summary-card-header";
+    var mdTitle = document.createElement("div");
+    mdTitle.className = "summary-card-title";
+    mdTitle.textContent = "自动输出本周总结";
+    mdHeader.appendChild(mdTitle);
+    rightCard.appendChild(mdHeader);
+
+    var reportPre = document.createElement("div");
+    reportPre.className = "report-preview";
+    reportPre.textContent = summary.reportText;
+    rightCard.appendChild(reportPre);
+
+    grid.appendChild(rightCard);
+    panel.appendChild(grid);
+  }
+
+  // ---------- Completion Result Modal ----------
+  var completionModalEl = document.getElementById("completionModal");
+  var completionTaskLabelEl = document.getElementById("completionTaskLabel");
+  var completionResultInputEl = document.getElementById("completionResultInput");
+
+  function openCompletionModal(task) {
+    state.completionModalTaskId = task.id;
+    completionTaskLabelEl.textContent = "已完成：「" + task.title + "」";
+    completionResultInputEl.value = task.completionResult || "";
+    completionModalEl.setAttribute("data-open", "true");
+    completionModalEl.setAttribute("aria-hidden", "false");
+    setTimeout(function () {
+      completionResultInputEl.focus();
+    }, 60);
+  }
+
+  function closeCompletionModal() {
+    state.completionModalTaskId = null;
+    completionModalEl.setAttribute("data-open", "false");
+    completionModalEl.setAttribute("aria-hidden", "true");
+  }
+
+  function saveCompletionModal() {
+    if (!state.completionModalTaskId) {
+      closeCompletionModal();
+      return;
+    }
+    var id = state.completionModalTaskId;
+    var val = completionResultInputEl.value;
+    closeCompletionModal();
+    updateTaskCompletionResult(id, val);
+    if (String(val || "").trim()) {
+      showToast("已保存完成情况");
+    }
+  }
+
+  // ---------- View 4: My Sites & Docs ----------
+  function formatBytes(bytes) {
+    if (!bytes || bytes < 1024) return (bytes || 0) + " B";
+    if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + " KB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+  }
+
+  function normalizeUrl(raw) {
+    var s = String(raw || "").trim();
+    if (!s) return "";
+    if (!/^https?:\/\//i.test(s)) {
+      s = "https://" + s;
+    }
+    return s;
+  }
+
+  function extractDomain(url) {
+    try {
+      return new URL(url).hostname.replace(/^www\./i, "");
+    } catch (e) {
+      return url;
+    }
+  }
+
+  function getMonogram(title, domain) {
+    var src = String(title || domain || "W").trim();
+    return src.slice(0, 1).toUpperCase();
+  }
+
+  function getFileExt(name) {
+    var parts = String(name || "").split(".");
+    if (parts.length < 2) return "DOC";
+    return parts.pop().slice(0, 4).toUpperCase();
+  }
+
+  function openSiteEntry(entry) {
+    if (entry.kind === "url") {
+      window.open(entry.url, "_blank", "noopener,noreferrer");
+      return;
+    }
+    if (entry.kind === "doc") {
+      Vault.getFile(entry.fileId).then(function (fileObj) {
+        if (!fileObj || !fileObj.blob) {
+          showToast("未找到本地文档缓存，可能已被浏览器清理");
+          return;
+        }
+        var blobUrl = URL.createObjectURL(fileObj.blob);
+        var mime = (fileObj.type || entry.mimeType || "").toLowerCase();
+        var canPreview =
+          mime.indexOf("pdf") !== -1 ||
+          mime.indexOf("image/") === 0 ||
+          mime.indexOf("text/") === 0;
+
+        if (canPreview) {
+          window.open(blobUrl, "_blank", "noopener,noreferrer");
+          setTimeout(function () {
+            URL.revokeObjectURL(blobUrl);
+          }, 60000);
+        } else {
+          var a = document.createElement("a");
+          a.href = blobUrl;
+          a.download = entry.fileName || entry.title || "document";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(function () {
+            URL.revokeObjectURL(blobUrl);
+          }, 10000);
+        }
+      });
+    }
+  }
+
+  function deleteSiteEntry(entryId) {
+    var sites = state.store.sites || [];
+    var idx = -1;
+    for (var i = 0; i < sites.length; i++) {
+      if (sites[i].id === entryId) {
+        idx = i;
+        break;
+      }
+    }
+    if (idx === -1) return;
+    var removed = sites.splice(idx, 1)[0];
+    saveStore();
+    renderSitesGridOnly();
+    renderSitesFilterCounts();
+
+    showToast("已移除「" + removed.title + "」", "撤销", function () {
+      state.store.sites.splice(idx, 0, removed);
+      saveStore();
+      renderSitesView();
+    });
+  }
+
+  function populateDemoSites() {
+    var existing = state.store.sites || [];
+    if (existing.length > 0) return;
+    state.store.sites = [
+      {
+        id: "s_demo_1",
+        kind: "url",
+        title: "Apple Human Interface Guidelines",
+        url: "https://developer.apple.com/design/human-interface-guidelines",
+        domain: "developer.apple.com",
+        category: "设计参考",
+        note: "Apple 官方交互与视觉设计规范",
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: "s_demo_2",
+        kind: "url",
+        title: "GitHub 工作台",
+        url: "https://github.com",
+        domain: "github.com",
+        category: "常用工具",
+        note: "代码仓库与日常协作",
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: "s_demo_3",
+        kind: "url",
+        title: "Figma 在线协作设计",
+        url: "https://www.figma.com",
+        domain: "figma.com",
+        category: "设计参考",
+        note: "界面稿件与组件库评审",
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: "s_demo_4",
+        kind: "url",
+        title: "腾讯文档 / 在线表格",
+        url: "https://docs.qq.com",
+        domain: "docs.qq.com",
+        category: "工作文档",
+        note: "项目排期表与会议纪要",
+        createdAt: new Date().toISOString()
+      }
+    ];
+    saveStore();
+    renderSitesView();
+    showToast("已添加常用示例网站");
+  }
+
+  function getFilteredSites() {
+    var sites = state.store.sites || [];
+    var cat = state.sitesFilter.category;
+    var q = String(state.sitesFilter.query || "").trim().toLowerCase();
+    return sites.filter(function (s) {
+      if (cat !== "全部" && s.category !== cat) return false;
+      if (!q) return true;
+      var hay = [s.title, s.domain, s.fileName, s.note, s.category]
+        .join(" ")
+        .toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+  }
+
+  function renderSitesFilterCounts() {
+    var sites = state.store.sites || [];
+    var pills = document.querySelectorAll("#sitesCategoryFilter .cat-pill");
+    for (var i = 0; i < pills.length; i++) {
+      var pill = pills[i];
+      var cat = pill.getAttribute("data-filter-cat");
+      var count =
+        cat === "全部"
+          ? sites.length
+          : sites.filter(function (s) {
+              return s.category === cat;
+            }).length;
+      pill.textContent = count > 0 ? cat + " · " + count : cat;
+      pill.classList.toggle("active", state.sitesFilter.category === cat);
+    }
+  }
+
+  function renderSitesGridOnly() {
+    var container = document.getElementById("sitesGridContainer");
+    if (!container) return;
+    container.innerHTML = "";
+
+    var allSites = state.store.sites || [];
+    var filtered = getFilteredSites();
+
+    if (allSites.length === 0) {
+      var empty = document.createElement("div");
+      empty.className = "sites-empty";
+      empty.innerHTML =
+        '<div class="sites-empty-title">还没有存放常用网站或文档</div>' +
+        '<div class="sites-empty-sub">点击右上角按钮即可添加网址书签或上传本地文档，所有资源将整齐陈列在这里。</div>' +
+        '<div class="sites-empty-actions">' +
+        '<button type="button" id="emptyAddSiteBtn" class="primary-btn modal-primary">添加网站 / 上传文档</button>' +
+        '<button type="button" id="emptyDemoSiteBtn" class="subtle-btn">加载常用示例</button>' +
+        "</div>";
+      container.appendChild(empty);
+      document
+        .getElementById("emptyAddSiteBtn")
+        .addEventListener("click", function () {
+          openSiteModal(null);
+        });
+      document
+        .getElementById("emptyDemoSiteBtn")
+        .addEventListener("click", populateDemoSites);
+      return;
+    }
+
+    if (filtered.length === 0) {
+      var noMatch = document.createElement("div");
+      noMatch.className = "sites-empty";
+      noMatch.innerHTML =
+        '<div class="sites-empty-title">没有找到匹配的网站或文档</div>' +
+        '<div class="sites-empty-sub">试试更换筛选分类或清空搜索关键词。</div>';
+      container.appendChild(noMatch);
+      return;
+    }
+
+    var grid = document.createElement("div");
+    grid.className = "sites-grid";
+
+    for (var i = 0; i < filtered.length; i++) {
+      (function (entry) {
+        var card = document.createElement("div");
+        card.className = "site-card";
+        card.tabIndex = 0;
+
+        var top = document.createElement("div");
+        top.className = "site-card-top";
+
+        var identity = document.createElement("div");
+        identity.className = "site-card-identity";
+
+        var icon = document.createElement("div");
+        icon.className =
+          "site-icon " + (entry.kind === "doc" ? "kind-doc" : "kind-url");
+        icon.textContent =
+          entry.kind === "doc"
+            ? entry.fileExt || "DOC"
+            : getMonogram(entry.title, entry.domain);
+
+        var titleBlock = document.createElement("div");
+        titleBlock.className = "site-title-block";
+
+        var nameEl = document.createElement("div");
+        nameEl.className = "site-name";
+        nameEl.textContent = entry.title;
+
+        var subEl = document.createElement("div");
+        subEl.className = "site-sub";
+        subEl.textContent =
+          entry.kind === "doc"
+            ? "本地文档 · " +
+              (entry.fileExt || "FILE") +
+              " · " +
+              formatBytes(entry.fileSize)
+            : entry.domain || entry.url;
+
+        titleBlock.appendChild(nameEl);
+        titleBlock.appendChild(subEl);
+        identity.appendChild(icon);
+        identity.appendChild(titleBlock);
+
+        var actions = document.createElement("div");
+        actions.className = "site-card-actions";
+
+        var editBtn = document.createElement("button");
+        editBtn.className = "task-action-btn";
+        editBtn.title = "编辑信息";
+        editBtn.setAttribute("aria-label", "编辑信息");
+        editBtn.innerHTML =
+          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M11.3 2.5a1.5 1.5 0 0 1 2.2 2.1L5.4 12.7l-3 .8.8-3 8.1-8z" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        editBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          openSiteModal(entry);
+        });
+
+        var delBtn = document.createElement("button");
+        delBtn.className = "task-action-btn delete";
+        delBtn.title = "移除";
+        delBtn.setAttribute("aria-label", "移除");
+        delBtn.innerHTML =
+          '<svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+        delBtn.addEventListener("click", function (e) {
+          e.stopPropagation();
+          deleteSiteEntry(entry.id);
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(delBtn);
+
+        top.appendChild(identity);
+        top.appendChild(actions);
+        card.appendChild(top);
+
+        if (entry.note) {
+          var noteEl = document.createElement("div");
+          noteEl.className = "site-note";
+          noteEl.textContent = entry.note;
+          card.appendChild(noteEl);
+        }
+
+        var footer = document.createElement("div");
+        footer.className = "site-card-footer";
+
+        var catTag = document.createElement("span");
+        catTag.className = "site-cat-tag";
+        catTag.textContent = entry.category || "常用工具";
+
+        var openHint = document.createElement("span");
+        openHint.className = "site-open-hint";
+        openHint.textContent = entry.kind === "doc" ? "打开 / 下载 ↗" : "访问网址 ↗";
+
+        footer.appendChild(catTag);
+        footer.appendChild(openHint);
+        card.appendChild(footer);
+
+        card.addEventListener("click", function () {
+          openSiteEntry(entry);
+        });
+        card.addEventListener("keydown", function (e) {
+          if (e.key === "Enter") {
+            openSiteEntry(entry);
+          }
+        });
+
+        grid.appendChild(card);
+      })(filtered[i]);
+    }
+
+    container.appendChild(grid);
+  }
+
+  function renderSitesView() {
+    var panel = document.getElementById("sitesPanel");
+    panel.innerHTML = "";
+
+    // Header
+    var header = document.createElement("div");
+    header.className = "sites-header";
+
+    var headerLeft = document.createElement("div");
+    var title = document.createElement("div");
+    title.className = "sites-title";
+    title.textContent = "我的网站";
+    var sub = document.createElement("div");
+    sub.className = "sites-subtitle";
+    sub.textContent = "整齐收纳高频使用的工作网站、在线表格与本地文档，随手点击直达。";
+    headerLeft.appendChild(title);
+    headerLeft.appendChild(sub);
+
+    var controls = document.createElement("div");
+    controls.className = "sites-controls";
+
+    var searchInput = document.createElement("input");
+    searchInput.type = "search";
+    searchInput.className = "sites-search";
+    searchInput.placeholder = "搜索网站、文档或备注...";
+    searchInput.value = state.sitesFilter.query;
+    searchInput.addEventListener("input", function () {
+      state.sitesFilter.query = searchInput.value;
+      renderSitesGridOnly();
+    });
+
+    var addBtn = document.createElement("button");
+    addBtn.className = "primary-btn modal-primary";
+    addBtn.textContent = "+ 添加网站 / 上传文档";
+    addBtn.addEventListener("click", function () {
+      openSiteModal(null);
+    });
+
+    controls.appendChild(searchInput);
+    controls.appendChild(addBtn);
+    header.appendChild(headerLeft);
+    header.appendChild(controls);
+    panel.appendChild(header);
+
+    // Filter Bar
+    var filterBar = document.createElement("div");
+    filterBar.className = "sites-filter-bar";
+
+    var catGroup = document.createElement("div");
+    catGroup.id = "sitesCategoryFilter";
+    catGroup.className = "category-pills";
+
+    for (var i = 0; i < SITE_CATEGORIES.length; i++) {
+      (function (cat) {
+        var pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "cat-pill";
+        pill.setAttribute("data-filter-cat", cat);
+        pill.addEventListener("click", function () {
+          state.sitesFilter.category = cat;
+          renderSitesFilterCounts();
+          renderSitesGridOnly();
+        });
+        catGroup.appendChild(pill);
+      })(SITE_CATEGORIES[i]);
+    }
+    filterBar.appendChild(catGroup);
+    panel.appendChild(filterBar);
+
+    var gridContainer = document.createElement("div");
+    gridContainer.id = "sitesGridContainer";
+    panel.appendChild(gridContainer);
+
+    renderSitesFilterCounts();
+    renderSitesGridOnly();
+  }
+
+  // ---------- Add Website / Upload Document Modal ----------
+  var siteModalEl = document.getElementById("siteModal");
+  var siteModalTitleEl = document.getElementById("siteModalTitle");
+  var siteTypeSwitchEl = document.getElementById("siteTypeSwitch");
+  var siteUrlFieldsEl = document.getElementById("siteUrlFields");
+  var siteDocFieldsEl = document.getElementById("siteDocFields");
+  var siteUrlInputEl = document.getElementById("siteUrlInput");
+  var siteTitleInputEl = document.getElementById("siteTitleInput");
+  var siteNoteInputEl = document.getElementById("siteNoteInput");
+  var docDropzoneEl = document.getElementById("docDropzone");
+  var docFileInputEl = document.getElementById("docFileInput");
+  var docDropTitleEl = document.getElementById("docDropTitle");
+  var docDropHintEl = document.getElementById("docDropHint");
+
+  function setSiteModalKind(kind) {
+    state.siteModal.kind = kind;
+    siteTypeSwitchEl.style.setProperty(
+      "--modal-seg-index",
+      kind === "doc" ? "1" : "0"
+    );
+    var btns = siteTypeSwitchEl.querySelectorAll(".modal-seg-btn");
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle(
+        "active",
+        btns[i].getAttribute("data-site-kind") === kind
+      );
+    }
+    siteUrlFieldsEl.classList.toggle("hidden", kind !== "url");
+    siteDocFieldsEl.classList.toggle("hidden", kind !== "doc");
+
+    if (!state.siteModal.editingId && kind === "doc" && state.siteModal.category === "常用工具") {
+      setSiteModalCategory("工作文档");
+    }
+  }
+
+  function setSiteModalCategory(cat) {
+    state.siteModal.category = cat;
+    var pills = document.querySelectorAll("#siteCategoryGroup .cat-pill");
+    for (var i = 0; i < pills.length; i++) {
+      pills[i].classList.toggle(
+        "active",
+        pills[i].getAttribute("data-cat") === cat
+      );
+    }
+  }
+
+  function handleSelectedDocFile(file) {
+    if (!file) return;
+    state.siteModal.pendingFile = file;
+    docDropTitleEl.textContent = "已选择：" + file.name;
+    docDropHintEl.textContent = formatBytes(file.size) + " · 点击或拖拽可更换文件";
+    if (!siteTitleInputEl.value.trim()) {
+      siteTitleInputEl.value = file.name.replace(/\.[^.]+$/, "");
+    }
+  }
+
+  function openSiteModal(existingEntry) {
+    state.siteModal.open = true;
+    state.siteModal.editingId = existingEntry ? existingEntry.id : null;
+    state.siteModal.pendingFile = null;
+
+    if (existingEntry) {
+      siteModalTitleEl.textContent = "编辑条目";
+      setSiteModalKind(existingEntry.kind);
+      setSiteModalCategory(existingEntry.category || "常用工具");
+      siteUrlInputEl.value = existingEntry.url || "";
+      siteTitleInputEl.value = existingEntry.title || "";
+      siteNoteInputEl.value = existingEntry.note || "";
+      if (existingEntry.kind === "doc") {
+        docDropTitleEl.textContent = "当前文档：" + (existingEntry.fileName || existingEntry.title);
+        docDropHintEl.textContent =
+          formatBytes(existingEntry.fileSize) + " · 点击或拖拽可替换文件";
+      } else {
+        docDropTitleEl.textContent = "点击选择本地文档，或直接拖拽到此处";
+        docDropHintEl.textContent = "支持 PDF、Word、Excel、Markdown、图片等常用格式";
+      }
+    } else {
+      siteModalTitleEl.textContent = "添加到我的网站";
+      setSiteModalKind("url");
+      setSiteModalCategory("常用工具");
+      siteUrlInputEl.value = "";
+      siteTitleInputEl.value = "";
+      siteNoteInputEl.value = "";
+      docDropTitleEl.textContent = "点击选择本地文档，或直接拖拽到此处";
+      docDropHintEl.textContent = "支持 PDF、Word、Excel、Markdown、图片等常用格式";
+    }
+
+    siteModalEl.setAttribute("data-open", "true");
+    siteModalEl.setAttribute("aria-hidden", "false");
+    setTimeout(function () {
+      if (state.siteModal.kind === "url") siteUrlInputEl.focus();
+      else siteTitleInputEl.focus();
+    }, 60);
+  }
+
+  function closeSiteModal() {
+    state.siteModal.open = false;
+    state.siteModal.pendingFile = null;
+    siteModalEl.setAttribute("data-open", "false");
+    siteModalEl.setAttribute("aria-hidden", "true");
+  }
+
+  function saveSiteModal() {
+    var kind = state.siteModal.kind;
+    var editingId = state.siteModal.editingId;
+    var rawTitle = siteTitleInputEl.value.trim();
+    var note = siteNoteInputEl.value.trim();
+    var category = state.siteModal.category || "常用工具";
+
+    if (!state.store.sites) state.store.sites = [];
+
+    if (kind === "url") {
+      var url = normalizeUrl(siteUrlInputEl.value);
+      if (!url) {
+        showToast("请输入有效的网站地址");
+        siteUrlInputEl.focus();
+        return;
+      }
+      var domain = extractDomain(url);
+      var title = rawTitle || domain;
+
+      if (editingId) {
+        for (var i = 0; i < state.store.sites.length; i++) {
+          if (state.store.sites[i].id === editingId) {
+            state.store.sites[i].kind = "url";
+            state.store.sites[i].title = title;
+            state.store.sites[i].url = url;
+            state.store.sites[i].domain = domain;
+            state.store.sites[i].category = category;
+            state.store.sites[i].note = note;
+            break;
+          }
+        }
+        showToast("已更新「" + title + "」");
+      } else {
+        state.store.sites.unshift({
+          id: "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+          kind: "url",
+          title: title,
+          url: url,
+          domain: domain,
+          category: category,
+          note: note,
+          createdAt: new Date().toISOString()
+        });
+        showToast("已添加网站「" + title + "」");
+      }
+
+      saveStore();
+      closeSiteModal();
+      renderSitesView();
+      return;
+    }
+
+    // kind === "doc"
+    var pending = state.siteModal.pendingFile;
+    if (!editingId && !pending) {
+      showToast("请先选择要上传的本地文档");
+      return;
+    }
+
+    function finalizeDocSave(fileId, fileMeta) {
+      var title = rawTitle || (fileMeta && fileMeta.name) || "未命名文档";
+      if (editingId) {
+        for (var j = 0; j < state.store.sites.length; j++) {
+          if (state.store.sites[j].id === editingId) {
+            var target = state.store.sites[j];
+            target.kind = "doc";
+            target.title = title;
+            target.category = category;
+            target.note = note;
+            if (fileMeta) {
+              target.fileId = fileId;
+              target.fileName = fileMeta.name;
+              target.fileExt = getFileExt(fileMeta.name);
+              target.fileSize = fileMeta.size;
+              target.mimeType = fileMeta.type;
+            }
+            break;
+          }
+        }
+        showToast("已更新文档「" + title + "」");
+      } else {
+        state.store.sites.unshift({
+          id: "s_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+          kind: "doc",
+          title: title,
+          fileId: fileId,
+          fileName: fileMeta.name,
+          fileExt: getFileExt(fileMeta.name),
+          fileSize: fileMeta.size,
+          mimeType: fileMeta.type,
+          category: category,
+          note: note,
+          createdAt: new Date().toISOString()
+        });
+        showToast("已上传文档「" + title + "」");
+      }
+
+      saveStore();
+      closeSiteModal();
+      renderSitesView();
+    }
+
+    if (pending) {
+      var fileId = "f_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
+      Vault.saveFile(fileId, {
+        blob: pending,
+        name: pending.name,
+        type: pending.type,
+        size: pending.size
+      }).then(function () {
+        finalizeDocSave(fileId, pending);
+      });
+    } else {
+      finalizeDocSave(null, null);
+    }
+  }
+
+  // ---------- Utilities ----------
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () {
+          showToast("已复制周报内容到剪贴板");
+        },
+        function () {
+          fallbackCopy(text);
+        }
+      );
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("已复制周报内容到剪贴板");
+    } catch (e) {
+      showToast("复制失败，请手动选中文本复制");
+    }
+    document.body.removeChild(ta);
+  }
+
+  function downloadFile(filename, content, mimeType) {
+    var blob = new Blob([content], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // ---------- Event Wiring ----------
+  var simPopoverEl = document.getElementById("simPopover");
+  var simToggleBtnEl = document.getElementById("simToggleBtn");
+  var moreMenuEl = document.getElementById("moreMenu");
+  var moreMenuBtnEl = document.getElementById("moreMenuBtn");
+
+  function setPopoverOpen(popoverEl, triggerEl, isOpen) {
+    popoverEl.setAttribute("data-open", isOpen ? "true" : "false");
+    popoverEl.setAttribute("aria-hidden", isOpen ? "false" : "true");
+    if (triggerEl) {
+      triggerEl.setAttribute("aria-expanded", isOpen ? "true" : "false");
+    }
+  }
+
+  function closePopovers() {
+    setPopoverOpen(simPopoverEl, simToggleBtnEl, false);
+    setPopoverOpen(moreMenuEl, moreMenuBtnEl, false);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!e.target.closest(".sim-wrapper")) {
+      setPopoverOpen(simPopoverEl, simToggleBtnEl, false);
+    }
+    if (!e.target.closest(".more-wrapper")) {
+      setPopoverOpen(moreMenuEl, moreMenuBtnEl, false);
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      closePopovers();
+      if (state.completionModalTaskId) closeCompletionModal();
+      if (state.siteModal.open) closeSiteModal();
+    }
+  });
+
+  // Completion modal wiring
+  document.getElementById("completionSkipBtn").addEventListener("click", closeCompletionModal);
+  document.getElementById("completionSaveBtn").addEventListener("click", saveCompletionModal);
+  completionModalEl.addEventListener("click", function (e) {
+    if (e.target === completionModalEl) closeCompletionModal();
+  });
+  completionResultInputEl.addEventListener("keydown", function (e) {
+    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+      saveCompletionModal();
+    }
+  });
+
+  // Site / Document modal wiring
+  var modalSegBtns = siteTypeSwitchEl.querySelectorAll(".modal-seg-btn");
+  for (var mIdx = 0; mIdx < modalSegBtns.length; mIdx++) {
+    modalSegBtns[mIdx].addEventListener("click", function () {
+      setSiteModalKind(this.getAttribute("data-site-kind"));
+    });
+  }
+
+  var modalCatPills = document.querySelectorAll("#siteCategoryGroup .cat-pill");
+  for (var cIdx = 0; cIdx < modalCatPills.length; cIdx++) {
+    modalCatPills[cIdx].addEventListener("click", function () {
+      setSiteModalCategory(this.getAttribute("data-cat"));
+    });
+  }
+
+  docDropzoneEl.addEventListener("click", function () {
+    docFileInputEl.click();
+  });
+  docDropzoneEl.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      docFileInputEl.click();
+    }
+  });
+  docFileInputEl.addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (file) handleSelectedDocFile(file);
+    e.target.value = "";
+  });
+  docDropzoneEl.addEventListener("dragover", function (e) {
+    e.preventDefault();
+    docDropzoneEl.classList.add("drag-over");
+  });
+  docDropzoneEl.addEventListener("dragleave", function () {
+    docDropzoneEl.classList.remove("drag-over");
+  });
+  docDropzoneEl.addEventListener("drop", function (e) {
+    e.preventDefault();
+    docDropzoneEl.classList.remove("drag-over");
+    var file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (file) handleSelectedDocFile(file);
+  });
+
+  document.getElementById("siteModalCloseBtn").addEventListener("click", closeSiteModal);
+  document.getElementById("siteCancelBtn").addEventListener("click", closeSiteModal);
+  document.getElementById("siteSaveBtn").addEventListener("click", saveSiteModal);
+  siteModalEl.addEventListener("click", function (e) {
+    if (e.target === siteModalEl) closeSiteModal();
+  });
+
+  document.getElementById("prevWeekBtn").addEventListener("click", function () {
+    if (state.sim.enabled) exitSimulation();
+    state.activeWeekKey = Core.addDaysToISO(state.activeWeekKey, -7);
+    renderAll();
+  });
+
+  document.getElementById("nextWeekBtn").addEventListener("click", function () {
+    if (state.sim.enabled) exitSimulation();
+    state.activeWeekKey = Core.addDaysToISO(state.activeWeekKey, 7);
+    renderAll();
+  });
+
+  document.getElementById("goCurrentWeekBtn").addEventListener("click", function () {
+    state.activeWeekKey = Core.getWeekKey(getEffectiveNow());
+    renderAll();
+  });
+
+  var segButtons = document.querySelectorAll(".seg-btn");
+  for (var i = 0; i < segButtons.length; i++) {
+    segButtons[i].addEventListener("click", function () {
+      state.activeView = this.getAttribute("data-view");
+      renderAll();
+    });
+  }
+
+  simToggleBtnEl.addEventListener("click", function (e) {
+    e.stopPropagation();
+    setPopoverOpen(moreMenuEl, moreMenuBtnEl, false);
+    var nextOpen = simPopoverEl.getAttribute("data-open") !== "true";
+    setPopoverOpen(simPopoverEl, simToggleBtnEl, nextOpen);
+  });
+
+  var simDayButtons = document.querySelectorAll(".sim-day-btn");
+  for (var j = 0; j < simDayButtons.length; j++) {
+    simDayButtons[j].addEventListener("click", function () {
+      var d = Number(this.getAttribute("data-sim-day"));
+      var h = Number(this.getAttribute("data-sim-hour"));
+      var m = Number(this.getAttribute("data-sim-min"));
+      closePopovers();
+      startSimulation(d, h, m);
+    });
+  }
+
+  document.getElementById("simResetBtn").addEventListener("click", function () {
+    closePopovers();
+    exitSimulation();
+  });
+
+  document.getElementById("simBannerExitBtn").addEventListener("click", exitSimulation);
+
+  moreMenuBtnEl.addEventListener("click", function (e) {
+    e.stopPropagation();
+    setPopoverOpen(simPopoverEl, simToggleBtnEl, false);
+    var nextOpen = moreMenuEl.getAttribute("data-open") !== "true";
+    setPopoverOpen(moreMenuEl, moreMenuBtnEl, nextOpen);
+  });
+
+  document.getElementById("loadDemoBtn").addEventListener("click", function () {
+    closePopovers();
+    populateDemoData();
+  });
+
+  document.getElementById("quickDemoBtn").addEventListener("click", populateDemoData);
+
+  document.getElementById("dismissGuideBtn").addEventListener("click", function () {
+    state.store.guideDismissed = true;
+    saveStore();
+    renderBanners();
+  });
+
+  document.getElementById("exportJsonBtn").addEventListener("click", function () {
+    closePopovers();
+    downloadFile(
+      "工作周志备份-" + Core.formatDateISO(new Date()) + ".json",
+      JSON.stringify(state.store, null, 2),
+      "application/json;charset=utf-8"
+    );
+    showToast("已导出 JSON 数据备份");
+  });
+
+  document.getElementById("importJsonInput").addEventListener("change", function (e) {
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      try {
+        var parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== "object" || !parsed.weeks) {
+          throw new Error("Invalid format");
+        }
+        state.store = {
+          weeks: parsed.weeks,
+          sites: Array.isArray(parsed.sites) ? parsed.sites : [],
+          guideDismissed: Boolean(parsed.guideDismissed)
+        };
+        saveStore();
+        closePopovers();
+        renderAll();
+        showToast("备份数据已导入");
+      } catch (err) {
+        showToast("导入失败：JSON 格式不正确");
+      }
+    };
+    reader.readAsText(file, "utf-8");
+    e.target.value = "";
+  });
+
+  document.getElementById("clearWeekBtn").addEventListener("click", function () {
+    closePopovers();
+    var weekData = getWeekData(state.activeWeekKey);
+    if (weekData.tasks.length === 0) {
+      showToast("当前周暂无记录");
+      return;
+    }
+    var backup = cloneObj(weekData);
+    weekData.tasks = [];
+    weekData.autoSettled = false;
+    weekData.summaryGeneratedAt = null;
+    saveStore();
+    renderAll();
+
+    showToast("已清空本周记录", "撤销", function () {
+      if (state.sim.enabled) {
+        state.sim.previewWeek = backup;
+      } else {
+        state.store.weeks[state.activeWeekKey] = backup;
+        saveStore();
+      }
+      renderAll();
+    });
+  });
+
+  // Periodic background check for day rollover and Friday 17:30 threshold
+  setInterval(function () {
+    if (!state.sim.enabled) {
+      renderAll();
+    }
+  }, 20000);
+
+  // Initial render
+  ensureRolloverAndSettlement({ notifyRollover: true });
+  renderAll();
+})();
+
+  </script>
+</body>
+</html>
