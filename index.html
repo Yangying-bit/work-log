@@ -2737,6 +2737,8 @@ textarea {
     editingTaskId: null,
     editingNoteTaskId: null,
     completionModalTaskId: null,
+    drafts: {},
+    pendingFocusDay: null,
     sitesFilter: {
       category: "全部",
       query: ""
@@ -2816,6 +2818,7 @@ textarea {
     }
 
     // Trigger Friday 17:30 automatic summary settlement
+    var settledNow = false;
     if (
       ctx.relation === "current" &&
       ctx.isFridaySettlementReached &&
@@ -2823,12 +2826,18 @@ textarea {
     ) {
       weekData.autoSettled = true;
       weekData.summaryGeneratedAt = now.toISOString();
+      settledNow = true;
       saveStore();
       state.activeView = "summary";
       showToast("周五 17:30 已到，系统已自动清点并生成本周总结");
     }
 
-    return { now: now, weekData: weekData, ctx: ctx };
+    return {
+      now: now,
+      weekData: weekData,
+      ctx: ctx,
+      changed: Boolean(rollRes.changed || settledNow)
+    };
   }
 
   // ---------- Toast ----------
@@ -2864,6 +2873,28 @@ textarea {
   }
 
   // ---------- Task Actions ----------
+  function getDraftKey(dayIndex) {
+    return state.activeWeekKey + ":" + dayIndex;
+  }
+
+  function bindImeEnter(inputEl, onEnter, onEscape) {
+    var composing = false;
+    inputEl.addEventListener("compositionstart", function () {
+      composing = true;
+    });
+    inputEl.addEventListener("compositionend", function () {
+      composing = false;
+    });
+    inputEl.addEventListener("keydown", function (e) {
+      if (e.isComposing || composing || e.keyCode === 229) return;
+      if (e.key === "Enter") {
+        onEnter(e);
+      } else if (e.key === "Escape" && typeof onEscape === "function") {
+        onEscape(e);
+      }
+    });
+  }
+
   function addTask(title, dayIndex) {
     var trimmed = String(title || "").trim();
     if (!trimmed) return;
@@ -2873,6 +2904,10 @@ textarea {
     var ctx = Core.getWorkdayContext(now, state.activeWeekKey);
     var task = Core.createTask(trimmed, dayIndex);
     weekData.tasks.push(task);
+
+    // Clear draft only after task is successfully added
+    delete state.drafts[getDraftKey(dayIndex)];
+    state.pendingFocusDay = dayIndex;
 
     // If user backfills an earlier day while today is later, immediately roll it forward
     if (ctx.effectiveDay > dayIndex) {
@@ -3144,19 +3179,7 @@ textarea {
       .getElementById("summaryReadyDot")
       .classList.toggle("hidden", !weekData.autoSettled);
 
-    // Status pill
-    var statusPill = document.getElementById("statusPill");
-    var statusText = document.getElementById("statusPillText");
-    var countdown = Core.getCountdownToFridaySummary(now);
-    if (ctx.isFridaySettlementReached || weekData.autoSettled) {
-      statusPill.classList.add("settled");
-      statusText.textContent = "周五 17:30 · 已自动结算本周";
-    } else {
-      statusPill.classList.remove("settled");
-      var dayName =
-        ctx.todayDayIndex !== null ? Core.DAY_LABELS[ctx.todayDayIndex] : "本周";
-      statusText.textContent = dayName + " · " + countdown.text;
-    }
+    updateStatusPill(now, weekData, ctx);
 
     // Simulation button state
     var simBtn = document.getElementById("simToggleBtn");
@@ -3173,6 +3196,21 @@ textarea {
         state.sim.enabled &&
         ctx.todayDayIndex === Number(sb.getAttribute("data-sim-day"));
       sb.classList.toggle("active", match);
+    }
+  }
+
+  function updateStatusPill(now, weekData, ctx) {
+    var statusPill = document.getElementById("statusPill");
+    var statusText = document.getElementById("statusPillText");
+    var countdown = Core.getCountdownToFridaySummary(now);
+    if (ctx.isFridaySettlementReached || weekData.autoSettled) {
+      statusPill.classList.add("settled");
+      statusText.textContent = "周五 17:30 · 已自动结算本周";
+    } else {
+      statusPill.classList.remove("settled");
+      var dayName =
+        ctx.todayDayIndex !== null ? Core.DAY_LABELS[ctx.todayDayIndex] : "本周";
+      statusText.textContent = dayName + " · " + countdown.text;
     }
   }
 
@@ -3262,14 +3300,16 @@ textarea {
       editInput.type = "text";
       editInput.className = "task-edit-input";
       editInput.value = task.title;
-      editInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
+      bindImeEnter(
+        editInput,
+        function () {
           updateTaskTitle(task.id, editInput.value);
-        } else if (e.key === "Escape") {
+        },
+        function () {
           state.editingTaskId = null;
           renderAll();
         }
-      });
+      );
       editInput.addEventListener("blur", function () {
         updateTaskTitle(task.id, editInput.value);
       });
@@ -3300,14 +3340,16 @@ textarea {
       noteInput.style.marginTop = "4px";
       noteInput.placeholder = "添加简短备注，按 Enter 保存...";
       noteInput.value = task.note || "";
-      noteInput.addEventListener("keydown", function (e) {
-        if (e.key === "Enter") {
+      bindImeEnter(
+        noteInput,
+        function () {
           updateTaskNote(task.id, noteInput.value);
-        } else if (e.key === "Escape") {
+        },
+        function () {
           state.editingNoteTaskId = null;
           renderAll();
         }
-      });
+      );
       noteInput.addEventListener("blur", function () {
         updateTaskNote(task.id, noteInput.value);
       });
@@ -3498,13 +3540,23 @@ textarea {
         input.type = "text";
         input.className = "add-input";
         input.placeholder = isToday ? "+ 添加今日待办，按 Enter 确认" : "+ 添加" + dayInfo.label + "待办";
-        input.addEventListener("keydown", function (e) {
-          if (e.key === "Enter" && input.value.trim()) {
+        input.value = state.drafts[getDraftKey(dayInfo.dayIndex)] || "";
+        input.addEventListener("input", function () {
+          state.drafts[getDraftKey(dayInfo.dayIndex)] = input.value;
+        });
+        bindImeEnter(input, function () {
+          if (input.value.trim()) {
             addTask(input.value, dayInfo.dayIndex);
           }
         });
         addBox.appendChild(input);
         col.appendChild(addBox);
+        if (state.pendingFocusDay === dayInfo.dayIndex) {
+          state.pendingFocusDay = null;
+          setTimeout(function () {
+            input.focus();
+          }, 0);
+        }
 
         // Tasks List
         var list = document.createElement("div");
@@ -3591,6 +3643,10 @@ textarea {
     input.type = "text";
     input.className = "add-input";
     input.placeholder = "写下" + dayInfo.label + "要推进的工作事项...";
+    input.value = state.drafts[getDraftKey(focusDayIdx)] || "";
+    input.addEventListener("input", function () {
+      state.drafts[getDraftKey(focusDayIdx)] = input.value;
+    });
     var addBtn = document.createElement("button");
     addBtn.className = "primary-btn";
     addBtn.textContent = "添加";
@@ -3599,13 +3655,17 @@ textarea {
         addTask(input.value, focusDayIdx);
       }
     }
-    input.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") submitToday();
-    });
+    bindImeEnter(input, submitToday);
     addBtn.addEventListener("click", submitToday);
     addRow.appendChild(input);
     addRow.appendChild(addBtn);
     panel.appendChild(addRow);
+    if (state.pendingFocusDay === focusDayIdx) {
+      state.pendingFocusDay = null;
+      setTimeout(function () {
+        input.focus();
+      }, 0);
+    }
 
     if (items.length === 0) {
       var empty = document.createElement("div");
@@ -4809,10 +4869,25 @@ textarea {
     });
   });
 
+  function isUserTyping() {
+    var el = document.activeElement;
+    if (!el) return false;
+    var tag = el.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA";
+  }
+
   // Periodic background check for day rollover and Friday 17:30 threshold
+  // Never wipes DOM or interrupts active typing; only refreshes countdown pill unless rollover/settlement changed state.
   setInterval(function () {
-    if (!state.sim.enabled) {
-      renderAll();
+    if (state.sim.enabled) return;
+    var res = ensureRolloverAndSettlement({ notifyRollover: true });
+    updateStatusPill(res.now, res.weekData, res.ctx);
+    document
+      .getElementById("summaryReadyDot")
+      .classList.toggle("hidden", !res.weekData.autoSettled);
+
+    if (res.changed && !isUserTyping() && !state.editingTaskId && !state.editingNoteTaskId) {
+      renderViews(res.now, res.weekData, res.ctx);
     }
   }, 20000);
 
